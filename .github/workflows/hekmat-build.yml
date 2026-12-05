@@ -1257,6 +1257,7 @@ jobs:
       - name: create unsigned dmg
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
+          codesign --force -s - ./flutter/build/macos/Build/Products/Release/HekmatDesk.app/Contents/MacOS/service
           codesign --force --preserve-metadata=entitlements,requirements,flags,runtime -s - ./flutter/build/macos/Build/Products/Release/HekmatDesk.app
           codesign --verify --deep --strict ./flutter/build/macos/Build/Products/Release/HekmatDesk.app
           CREATE_DMG="$(command -v create-dmg)"
@@ -1275,6 +1276,7 @@ jobs:
         if: env.MACOS_P12_BASE64 != null && env.UPLOAD_ARTIFACT == 'true'
         run: |
           # Patch create-dmg to give more attempts to unmount image
+          codesign --force -s - ./flutter/build/macos/Build/Products/Release/HekmatDesk.app/Contents/MacOS/service
           codesign --force --preserve-metadata=entitlements,requirements,flags,runtime -s - ./flutter/build/macos/Build/Products/Release/HekmatDesk.app
           codesign --verify --deep --strict ./flutter/build/macos/Build/Products/Release/HekmatDesk.app
           CREATE_DMG="$(command -v create-dmg)"
