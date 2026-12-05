@@ -69,6 +69,10 @@ xc = "flutter/macos/Runner/Configs/AppInfo.xcconfig"
 sub(xc, r'PRODUCT_NAME = .*', f'PRODUCT_NAME = {APP_NAME}')
 sub(xc, r'PRODUCT_BUNDLE_IDENTIFIER = .*', f'PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID}')
 sub(xc, r'PRODUCT_COPYRIGHT = .*', f'PRODUCT_COPYRIGHT = {COPYRIGHT}')
+# the project file sets the id per configuration, overriding AppInfo.xcconfig; RustDesk uses
+# com.carriez.rustdesk, and sharing it mixes up the two apps' privacy permissions
+replace_all("flutter/macos/Runner.xcodeproj/project.pbxproj", "PRODUCT_BUNDLE_IDENTIFIER = com.carriez.rustdesk;",
+            f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID};")
 replace_all("flutter/macos/Runner/Base.lproj/MainMenu.xib", 'customModule="RustDesk"', f'customModule="{APP_NAME}"')
 replace_all("build.py", "Release/RustDesk.app", f"Release/{APP_NAME}.app")
 
