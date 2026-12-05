@@ -142,6 +142,12 @@ def windows_flutter(body):
     body = must_replace(body, "python preprocess.py --arp -d ../../rustdesk",
                         f"python preprocess.py --arp -d ../../rustdesk --app-name {APP} -m Hekmat", j)
     body = must_replace(body, "SignOutput/rustdesk-", f"SignOutput/{APP}-", j)
+    # upstream's pre-built MSI template (for their custom-client service) expects rustdesk.exe; not needed
+    for step in ("Build pre-built MSI template", "Upload unsigned msi template"):
+        body, n = re.subn(rf"(- name: {re.escape(step)}\n(?:(?!      - name:).*\n)*?        if: )[^\n]*",
+                          r"\g<1>false", body, count=1)
+        if n != 1:
+            sys.exit(f"[{j}] could not disable step: {step}")
     return body
 
 
