@@ -222,7 +222,9 @@ def macos(body):
     body = must_replace(body, '"rustdesk-${VERSION}', f'"{APP}-${{VERSION}}', j)
     # build.py copies `service` into the bundle after Xcode's ad-hoc signing, which breaks the
     # resource seal; Gatekeeper then calls the unsigned app "damaged". Re-seal it ad-hoc.
+    # The x86_64 linker, unlike arm64's, leaves `service` with no signature at all; sign it first.
     body = must_replace(body, '          CREATE_DMG="$(command -v create-dmg)"\n',
+                        f"          codesign --force -s - ./flutter/build/macos/Build/Products/Release/{APP}.app/Contents/MacOS/service\n"
                         "          codesign --force --preserve-metadata=entitlements,requirements,flags,runtime -s - "
                         f"./flutter/build/macos/Build/Products/Release/{APP}.app\n"
                         f"          codesign --verify --deep --strict ./flutter/build/macos/Build/Products/Release/{APP}.app\n"
