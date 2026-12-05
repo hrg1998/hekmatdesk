@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240">
+  <image href="icon.svg" x="0" y="0" width="240" height="240"/>
+  <text x="280" y="168" font-family="Avenir Next" font-weight="700" font-size="150" fill="#FFFFFF" letter-spacing="-2">Hekmat</text>
+  <text x="850" y="168" font-family="Avenir Next" font-weight="500" font-size="150" fill="#14A8C8" letter-spacing="-2">Desk</text>
+</svg>
