@@ -15,6 +15,20 @@ Upstream source stays untouched; branding is applied at build time.
 https://github.com/hrg1998/hekmatdesk/actions → **HekmatDesk build** → Run workflow, tick the platforms.
 Installers land in the `nightly` release of this repo (and as run artifacts).
 
+## Release an update (auto-update)
+
+1. Actions → **HekmatDesk build** → Run workflow, set **version** higher than the last release (e.g. `1.5.6`).
+   The installers and the signed `rustdesk-update.json` land in a *pre-release* with that tag.
+2. Test the pre-release installers.
+3. On the release page: Edit → untick *pre-release*, tick **Set as the latest release** → Update.
+
+Within 10 minutes the RustDesk VM (`hekmatdesk-sync.timer`) mirrors it to `https://desk.aryatag.ir`,
+after checking the signature and every installer's sha256. Installed clients check daily (and on
+startup) and update silently when idle; "Auto update" is on by default.
+
+Signing key: public key in `apply_branding.py` / `server/hekmatdesk-sync.py`, seed in the
+`UPDATE_SIGNING_SEED` repo secret (backup kept offline). Server files: `server/`.
+
 ## Update from upstream
 
 ```bash

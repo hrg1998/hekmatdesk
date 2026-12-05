@@ -1,0 +1,13 @@
+[Unit]
+Description=Mirror the latest HekmatDesk release for auto-update
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=hekmatdesk-sync
+ExecStart=/usr/bin/python3 -I /opt/hekmatdesk/hekmatdesk-sync.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/hekmatdesk
+PrivateTmp=yes

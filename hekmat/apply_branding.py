@@ -4,6 +4,8 @@
 Run from the repository root after `git submodule update --init`:
     python hekmat/apply_branding.py
 """
+import base64
+import os
 import re
 import shutil
 import sys
@@ -15,14 +17,18 @@ BUNDLE_ID = "com.hekmat.hekmatdesk"
 SERVER = "185.129.199.67"  # hbbs (ID server); relay is announced by hbbs (-r)
 KEY = "J7f4tVKtuBaXjTx4s4N0IgIpqTG2YbXd+lZMflsliTs="
 COPYRIGHT = f"{COMPANY}. Based on RustDesk (AGPL-3.0)."
+UPDATE_HOST = "desk.aryatag.ir"
+# ed25519 public key for update metadata; the seed is the UPDATE_SIGNING_SEED repo secret
+UPDATE_PUBLIC_KEY = "uwTttpqLbFhlp+d2geL2CudgVGoerPnAwyffhdm3i2o="
+RELEASES_PAGE = "https://github.com/hrg1998/hekmatdesk/releases"
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def sub(path, pattern, repl, count=1):
+def sub(path, pattern, repl, count=1, flags=0):
     p = ROOT / path
     text = p.read_text(encoding="utf-8")
-    new, n = re.subn(pattern, lambda _m: _m.expand(repl), text, count=count)
+    new, n = re.subn(pattern, lambda _m: _m.expand(repl), text, count=count, flags=flags)
     if n == 0:
         sys.exit(f"pattern not found in {path}: {pattern}")
     p.write_text(new, encoding="utf-8", newline="")
@@ -65,6 +71,53 @@ sub(xc, r'PRODUCT_BUNDLE_IDENTIFIER = .*', f'PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE
 sub(xc, r'PRODUCT_COPYRIGHT = .*', f'PRODUCT_COPYRIGHT = {COPYRIGHT}')
 replace_all("flutter/macos/Runner/Base.lproj/MainMenu.xib", 'customModule="RustDesk"', f'customModule="{APP_NAME}"')
 replace_all("build.py", "Release/RustDesk.app", f"Release/{APP_NAME}.app")
+
+# --- release version (set by the workflow's "version" input) ---
+version = os.environ.get("HEKMAT_VERSION", "").strip()
+if version:
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        sys.exit(f"HEKMAT_VERSION must look like 1.5.5, got {version!r}")
+    for toml in ("Cargo.toml", "libs/portable/Cargo.toml"):
+        sub(toml, r'(?m)^version = "[^"]*"', f'version = "{version}"')
+    for pkg in ("rustdesk", "rustdesk-portable-packer"):
+        sub("Cargo.lock", rf'(name = "{pkg}"\nversion = )"[^"]*"', rf'\g<1>"{version}"')
+    sub("flutter/pubspec.yaml", r'(?m)^version: [0-9.]+\+', f'version: {version}+')
+
+# --- auto-update from our own server instead of api.rustdesk.com / GitHub rustdesk ---
+# Server layout (hekmat/server/hekmatdesk-sync.py): /version/latest and
+# /rustdesk/rustdesk/releases/{download,tag}/<version>/..., i.e. upstream's GitHub paths on our host,
+# so upstream's URL checks only need the host swapped.
+sub("libs/hbb_common/src/lib.rs", r'"https://api\.rustdesk\.com/version/latest"',
+    f'"https://{UPDATE_HOST}/version/latest"')
+sub("src/common.rs", r'url\.host_str\(\) != Some\("github\.com"\)', f'url.host_str() != Some("{UPDATE_HOST}")')
+sub("src/updater/artifact.rs", r'"https://github\.com/rustdesk/rustdesk/releases/download/',
+    f'"https://{UPDATE_HOST}/rustdesk/rustdesk/releases/download/')
+sub("src/updater/artifact.rs", r'url\.starts_with\("https://github\.com/"\)', f'url.starts_with("https://{UPDATE_HOST}/")')
+sub("src/updater/artifact.rs", r'parsed\.host_str\(\) != Some\("github\.com"\)', f'parsed.host_str() != Some("{UPDATE_HOST}")')
+pub_bytes = ", ".join(str(b) for b in base64.b64decode(UPDATE_PUBLIC_KEY))
+sub("src/update_metadata.rs", r'(TRUSTED_UPDATE_KEYS: &\[TrustedUpdateKey\] = &\[TrustedUpdateKey \{.*?public_key: \[)[^\]]*\]',
+    rf'\g<1>{pub_bytes}]', flags=re.S)
+# upstream skips updates for custom clients; ours come from our server, signed with our key
+sub("src/common.rs", r'pub fn check_software_update\(\) \{\n    if is_custom_client\(\) \{\n        return;\n    \}\n',
+    'pub fn check_software_update() {\n')
+sub("src/updater.rs", r'\n    if crate::is_custom_client\(\) \{\n        log::info!\("\[root-update\] Custom client detected, skipping stock update\."\);\n        return Ok\(false\);\n    \}', '')
+sub("libs/hbb_common/src/config.rs",
+    r'pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = Default::default\(\);',
+    'pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = '
+    'RwLock::new(HashMap::from([("allow-auto-update".to_owned(), "Y".to_owned())]));')
+sub("flutter/lib/common.dart", r'    if \(!bind\.isCustomClient\(\)\) \{\n(      platformFFI\.registerEventHandler\(\n          kCheckSoftwareUpdateFinish)',
+    r'    {\n\g<1>')
+home = "flutter/lib/desktop/pages/desktop_home_page.dart"
+sub(home, r"if \(!bind\.isCustomClient\(\) &&\n(\s*)updateUrl\.isNotEmpty &&\n\s*!isCardClosed &&\n\s*bind\.mainUriPrefixSync\(\)\.contains\('rustdesk'\)\) \{",
+    r"if (updateUrl.isNotEmpty &&\n\g<1>!isCardClosed) {")
+sub(home, r"Uri\.parse\('https://rustdesk\.com/download'\)", f"Uri.parse('{RELEASES_PAGE}/latest')")
+sub(home, r"'https://github\.com/rustdesk/rustdesk/releases/tag/\$\{bind\.mainGetNewVersion\(\)\}'",
+    f"'{RELEASES_PAGE}/tag/${{bind.mainGetNewVersion()}}'")
+settings = "flutter/lib/desktop/pages/desktop_setting_page.dart"
+sub(settings, r"bind\.mainIsInstalledDaemon\(prompt: false\) && !bind\.isCustomClient\(\)\);",
+    "bind.mainIsInstalledDaemon(prompt: false));")
+sub(settings, r"if \(!isWeb && !bind\.isCustomClient\(\)\)\n(\s*_OptionCheckBox\(\n\s*context,\n\s*'Check for software update on startup')",
+    r"if (!isWeb)\n\g<1>")
 
 # --- icons and logos (pre-rendered by hekmat/make_icons.py) ---
 overlay = ROOT / "hekmat" / "overlay"
