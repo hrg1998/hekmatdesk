@@ -22,7 +22,7 @@ on:
         type: boolean
         default: true
       macos:
-        description: "macOS (Apple Silicon + Intel)"
+        description: "macOS (Apple Silicon)"
         type: boolean
         default: true
       android:
@@ -216,6 +216,11 @@ def windows_flutter(body):
 
 def macos(body):
     j = "macos"
+    # Intel Macs are not built
+    body, n = re.subn(r"\n          - \{\n              target: x86_64-apple-darwin,.*?\n            \}", "", body,
+                      count=1, flags=re.S)
+    if n != 1 or "x86_64-apple-darwin" in body.split("steps:")[0]:
+        sys.exit("[macos] failed to drop the x86_64 matrix entry")
     body = must_replace(body, "RustDesk.app", f"{APP}.app", j)
     body = must_replace(body, "MacOS/RustDesk ", f"MacOS/{APP} ", j)
     body = re.sub(r"(?<![\w/.-])rustdesk(\*?-\$\{\{ env\.VERSION \}\}|\*-\$\{\{ matrix)", APP + r"\1", body)
