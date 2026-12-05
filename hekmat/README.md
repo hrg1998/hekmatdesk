@@ -12,7 +12,7 @@ Upstream source stays untouched; branding is applied at build time.
 
 ## Build
 
-GitHub → Actions → **HekmatDesk build** → Run workflow, tick the platforms.
+https://github.com/hrg1998/hekmatdesk/actions → **HekmatDesk build** → Run workflow, tick the platforms.
 Installers land in the `nightly` release of this repo (and as run artifacts).
 
 ## Update from upstream
