@@ -90,6 +90,8 @@ def gate(job, body):
         if m:
             old = m.group(1).strip()
             old = old[3:-2].strip() if old.startswith("${{") else old
+            if old.lower() == "false":
+                return body
             lines[i] = f"    if: ${{{{ ({old}) && {cond} }}}}"
             return "\n".join(lines)
         if line.startswith("    steps:") or (line.startswith("  ") and not line.startswith("   ")):
