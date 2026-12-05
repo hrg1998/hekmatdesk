@@ -37,8 +37,12 @@ on:
         description: "Windows 32-bit (Sciter UI)"
         type: boolean
         default: false
+      version:
+        description: "Release version, e.g. 1.5.5 (empty = test build to upload-tag). Must be higher than the last release; it becomes the tag and is signed for auto-update"
+        type: string
+        default: ""
       upload-tag:
-        description: "GitHub release tag to upload to"
+        description: "GitHub release tag to upload to (used when version is empty)"
         type: string
         default: "nightly"
       upload-artifact:
@@ -72,6 +76,63 @@ GATES = {
     "build-flatpak": "inputs.linux",
     "build-rustdesk-web": "false",
 }
+
+
+# Signs rustdesk-update.json for the installers of a versioned release. The release stays a
+# pre-release; clients get it only after it is marked "latest" on GitHub (hekmat/server sync).
+SIGN_JOB = """  hekmat-sign-update:
+    needs: [build-for-windows-flutter, build-for-macOS]
+    if: ${{ always() && inputs.version != '' && inputs.upload-artifact && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: 'python -m pip install --only-binary=:all: --require-hashes -r res/update/update_metadata_requirements.txt'
+
+      - name: Download release installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir artifacts
+          gh release download "$TAG_NAME" -R "$GITHUB_REPOSITORY" -D artifacts \\
+            -p "HekmatDesk-${VERSION}-*.exe" -p "HekmatDesk-${VERSION}-*.dmg"
+          ls -l artifacts
+
+      - name: Sign update metadata
+        env:
+          RUSTDESK_UPDATE_ED25519_SEED: ${{ secrets.UPDATE_SIGNING_SEED }}
+        run: |
+          set -euo pipefail
+          args=()
+          add() { if [ -f "$4" ]; then args+=(--artifact "$1" "$2" "$3" "$4"); fi; }
+          add windows x86_64 exe "artifacts/HekmatDesk-${VERSION}-x86_64.exe"
+          add macos aarch64 dmg "artifacts/HekmatDesk-${VERSION}-aarch64.dmg"
+          add macos x86_64 dmg "artifacts/HekmatDesk-${VERSION}-x86_64.dmg"
+          [ ${#args[@]} -gt 0 ] || { echo "::error::no installers found in release $TAG_NAME"; exit 1; }
+          python res/update/generate_update_metadata.py sign "${args[@]}" \\
+            --version "$VERSION" --release-id "$TAG_NAME" --package-id rustdesk \\
+            --release-base-url https://desk.aryatag.ir/rustdesk/rustdesk/releases/download \\
+            --published-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \\
+            --metadata-out rustdesk-update.json --signature-out rustdesk-update.json.sig
+          cat rustdesk-update.json
+
+      - name: Upload update metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG_NAME" rustdesk-update.json rustdesk-update.json.sig --clobber -R "$GITHUB_REPOSITORY"
+"""
 
 
 def must_replace(text, old, new, job, count=None):
@@ -122,6 +183,8 @@ def add_branding_steps(body):
             out += [
                 f"{ind}- name: Apply HekmatDesk branding",
                 f"{ind}  shell: bash",
+                f"{ind}  env:",
+                f"{ind}    HEKMAT_VERSION: ${{{{ inputs.version }}}}",
                 f"{ind}  run: python3 hekmat/apply_branding.py",
                 "",
             ]
@@ -165,6 +228,11 @@ def main():
     head, jobs = text.split("\njobs:\n", 1)
     env = head[head.index("\nenv:\n"):]
     env = env.replace("\nenv:\n", f"\nenv:\n  APP_NAME: \"{APP}\"\n", 1)
+    env, n1 = re.subn(r'(?m)^  VERSION: "([0-9.]+)"$', r'''  VERSION: "${{ inputs.version || '\1' }}"''', env)
+    env, n2 = re.subn(r'(?m)^  TAG_NAME: "\$\{\{ inputs\.upload-tag \}\}"$',
+                      '  TAG_NAME: "${{ inputs.version || inputs.upload-tag }}"', env)
+    if (n1, n2) != (1, 1):
+        sys.exit("could not patch VERSION / TAG_NAME env")
 
     parts = re.split(r"(?m)^(?=  [A-Za-z0-9_-]+:\s*$)", jobs)
     out = [parts[0]]
@@ -181,7 +249,8 @@ def main():
     missing = set(GATES) - seen
     if missing:
         sys.exit(f"jobs not found upstream: {sorted(missing)}")
-    DST.write_text(HEADER + env.lstrip("\n") + "\njobs:\n" + "".join(out), encoding="utf-8")
+    jobs_text = "".join(out).rstrip("\n") + "\n\n" + SIGN_JOB
+    DST.write_text(HEADER + env.lstrip("\n") + "\njobs:\n" + jobs_text, encoding="utf-8")
     print("wrote", DST.relative_to(ROOT))
 
 
