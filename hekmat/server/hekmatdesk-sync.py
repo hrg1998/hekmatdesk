@@ -27,7 +27,6 @@ KEY_ID = "2026-ed25519-main"
 CONTEXT = b"RustDesk update metadata v1\n"
 ROOT = Path(os.environ.get("HEKMATDESK_WWW", "/var/www/hekmatdesk"))
 RELEASES = ROOT / "rustdesk/rustdesk/releases/download"
-KEEP = 2
 
 
 def log(msg):
@@ -106,6 +105,19 @@ def mirror(rel, tag):
             get(assets[name], staging / name)
             if (staging / name).stat().st_size != art["size"] or sha256(staging / name) != art["sha256"]:
                 raise RuntimeError(f"{name} does not match the signed size/sha256")
+        # download-page extras (e.g. the MSI) are not in the signed metadata; check GitHub's digest
+        signed = {a["file_name"] for a in meta["artifacts"]}
+        for a in rel.get("assets", []):
+            name, digest = a["name"], a.get("digest") or ""
+            if name in signed or not re.fullmatch(rf"HekmatDesk-{re.escape(tag)}-[A-Za-z0-9_.-]+", name):
+                continue
+            if not digest.startswith("sha256:"):
+                log(f"skipping {name}: GitHub gives no sha256 digest")
+                continue
+            log(f"downloading {name}")
+            get(a["browser_download_url"], staging / name)
+            if sha256(staging / name) != digest[len("sha256:"):]:
+                raise RuntimeError(f"{name} does not match GitHub's sha256")
         (staging / "rustdesk-update.json").write_bytes(meta_bytes)
         (staging / "rustdesk-update.json.sig").write_bytes(get(assets["rustdesk-update.json.sig"]))
         for p in staging.iterdir():
@@ -120,33 +132,117 @@ def mirror(rel, tag):
         raise
 
 
-def cleanup(current):
-    dirs = [d for d in RELEASES.iterdir() if d.is_dir() and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", d.name)]
-    dirs.sort(key=lambda d: tuple(int(x) for x in d.name.split(".")), reverse=True)
-    for d in dirs[KEEP:]:
-        if d.name != current:
+VERSION_TAG = r"[0-9]+\.[0-9]+\.[0-9]+"
+LABELS = [
+    (r"-x86_64\.exe$", "ویندوز ۶۴ بیتی"),
+    (r"-x86_64\.msi$", "ویندوز ۶۴ بیتی (MSI)"),
+    (r"-aarch64\.dmg$", "مک (Apple Silicon)"),
+    (r"-x86_64\.dmg$", "مک (Intel)"),
+    (r"\.apk$", "اندروید"),
+    (r"\.deb$", "لینوکس (deb)"),
+    (r"\.rpm$", "لینوکس (rpm)"),
+    (r"\.AppImage$", "لینوکس (AppImage)"),
+]
+
+
+def vkey(tag):
+    return tuple(int(x) for x in tag.split("."))
+
+
+def releases():
+    req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases?per_page=20",
+                                 headers={"User-Agent": "hekmatdesk-sync",
+                                          "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return json.load(resp)
+
+
+def cleanup(keep):
+    for d in RELEASES.iterdir():
+        if d.is_dir() and re.fullmatch(VERSION_TAG, d.name) and d.name not in keep:
             shutil.rmtree(d)
             log(f"removed old release {d.name}")
     for d in RELEASES.glob(".*-*"):
         shutil.rmtree(d, ignore_errors=True)
 
 
+def section(title, note, tag):
+    from html import escape
+    rows = []
+    for f in sorted((RELEASES / tag).iterdir()):
+        if f.name.startswith("rustdesk-update"):
+            continue
+        label = next((l for pat, l in LABELS if re.search(pat, f.name)), f.name)
+        url = f"/rustdesk/rustdesk/releases/download/{tag}/{f.name}"
+        rows.append(f'<a class="dl" href="{escape(url)}"><b>{escape(label)}</b>'
+                    f'<span>{escape(f.name)} · {f.stat().st_size / 1e6:.1f} MB</span></a>')
+    return (f'<section><h2>{title} <small>{escape(tag)}</small></h2><p>{note}</p>'
+            + "".join(rows) + "</section>")
+
+
+def write_page(latest, pre):
+    parts = []
+    if latest:
+        parts.append(section("نسخه‌ی پایدار", "برای نصب روی همه‌ی سیستم‌ها.", latest))
+    if pre:
+        parts.append(section("نسخه‌ی آزمایشی", "فقط برای تست؛ هنوز به‌صورت خودکار برای کلاینت‌ها ارسال نمی‌شود.", pre))
+    if not parts:
+        parts.append("<p>هنوز نسخه‌ای منتشر نشده است.</p>")
+    html = f"""<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دانلود HekmatDesk</title>
+<style>
+body{{font-family:Vazirmatn,Tahoma,sans-serif;background:#f4f7fb;color:#0B2A6F;margin:0;padding:32px 16px}}
+main{{max-width:640px;margin:auto}}
+h1{{margin:0 0 4px}} h2 small{{color:#14B8C8;font-weight:normal}}
+section{{background:#fff;border-radius:12px;padding:16px 20px;margin:20px 0;box-shadow:0 1px 4px #0001}}
+.dl{{display:flex;justify-content:space-between;gap:12px;padding:12px;margin:8px 0;border:1px solid #dde5f2;
+border-radius:8px;text-decoration:none;color:inherit}} .dl:hover{{border-color:#1450B8;background:#f0f5ff}}
+.dl span{{color:#667;font-size:13px;direction:ltr}} footer{{color:#667;font-size:13px}}
+</style></head><body><main>
+<h1>HekmatDesk</h1><p>نرم‌افزار ریموت دسکتاپ هکمت</p>
+{''.join(parts)}
+<footer>ویندوز: اگر SmartScreen هشدار داد، More info ← Run anyway.<br>
+مک: بعد از نصب، روی برنامه راست‌کلیک ← Open.</footer>
+</main></body></html>
+"""
+    write_atomic(ROOT / "index.html", html.encode())
+
+
 def main():
     try:
-        rel = latest_release()
+        latest_rel = latest_release()
     except urllib.error.HTTPError as e:
-        if e.code == 404:
-            log("no release is marked latest yet, nothing to do")
-            return
-        raise
-    tag = rel["tag_name"]
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", tag):
-        log(f"latest release {tag!r} is not a version tag, nothing to do")
-        return
-    if not (RELEASES / tag / "rustdesk-update.json").exists():
-        mirror(rel, tag)
-    publish_pointer(tag)
-    cleanup(tag)
+        if e.code != 404:
+            raise
+        latest_rel = None
+    latest = latest_rel["tag_name"] if latest_rel else None
+    if latest and not re.fullmatch(VERSION_TAG, latest):
+        log(f"latest release {latest!r} is not a version tag, ignoring it")
+        latest_rel, latest = None, None
+
+    # newest signed pre-release above the latest one, for the download page only
+    pre_rel = None
+    for r in releases():
+        names = {a["name"] for a in r.get("assets", [])}
+        if (r.get("prerelease") and not r.get("draft") and re.fullmatch(VERSION_TAG, r["tag_name"])
+                and "rustdesk-update.json.sig" in names
+                and (not latest or vkey(r["tag_name"]) > vkey(latest))
+                and (not pre_rel or vkey(r["tag_name"]) > vkey(pre_rel["tag_name"]))):
+            pre_rel = r
+    pre = pre_rel["tag_name"] if pre_rel else None
+
+    RELEASES.mkdir(parents=True, exist_ok=True)
+    for rel, tag in ((latest_rel, latest), (pre_rel, pre)):
+        if tag and not (RELEASES / tag / "rustdesk-update.json").exists():
+            mirror(rel, tag)
+    if latest:
+        publish_pointer(latest)
+    else:
+        log("no release is marked latest yet")
+    write_page(latest, pre)
+    cleanup({t for t in (latest, pre) if t})
 
 
 if __name__ == "__main__":
