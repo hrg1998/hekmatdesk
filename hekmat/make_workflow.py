@@ -261,7 +261,8 @@ def main():
         elif name == "build-for-macOS":
             part = macos(part)
         out.append(part)
-    missing = set(GATES) - seen
+    # a job we only disable may be absent from an older upstream release
+    missing = {j for j in set(GATES) - seen if GATES[j] != "false"}
     if missing:
         sys.exit(f"jobs not found upstream: {sorted(missing)}")
     jobs_text = "".join(out).rstrip("\n") + "\n\n" + SIGN_JOB
