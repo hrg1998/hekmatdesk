@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دانلود HekmatDesk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' rx='232' fill='%231450B8'/%3E%3Crect x='380' y='462' width='264' height='100' fill='%23F6B93B'/%3E%3Crect x='268' y='252' width='132' height='520' rx='48' fill='%23fff'/%3E%3Crect x='624' y='252' width='132' height='520' rx='48' fill='%23fff'/%3E%3Ccircle cx='512' cy='512' r='74' fill='%23F6B93B' stroke='%230E3C93' stroke-width='22'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Vazirmatn;src:url(/fonts/vazirmatn.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--navy:#0B2A6F;--blue:#1450B8;--teal:#14B8C8;--gold:#F6B93B;--ink:#13234a;--mute:#5b6787;--line:#e3e9f4;--bg:#f3f6fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:Vazirmatn,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8}
+a{color:inherit}
+.hero{background:linear-gradient(135deg,var(--navy),var(--blue) 55%,var(--teal));color:#fff;padding:48px 20px 96px;text-align:center;position:relative;overflow:hidden}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;background:#fff;opacity:.06}
+.hero:before{width:420px;height:420px;top:-160px;left:-120px}.hero:after{width:300px;height:300px;bottom:-140px;right:-60px}
+.logo{width:84px;height:84px;filter:drop-shadow(0 10px 24px #0004);animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.hero h1{margin:14px 0 2px;font-size:34px;letter-spacing:.5px}
+.hero p{margin:0;opacity:.85}
+.wrap{max-width:860px;margin:-64px auto 0;padding:0 16px 40px;position:relative}
+.panel{background:#fff;border-radius:18px;box-shadow:0 10px 40px #0b2a6f14;padding:24px;margin-bottom:24px}
+.rel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rel-head h2{margin:0;font-size:20px}
+.tag{direction:ltr;font-size:13px;background:#e8f7f9;color:#0d8794;padding:2px 10px;border-radius:99px;font-weight:600}
+.note{margin:6px 0 16px;color:var(--mute);font-size:14px}
+.note.pre{background:#fff7e6;color:#8a5a00;border-radius:10px;padding:8px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;text-decoration:none;transition:.2s;position:relative;background:#fff}
+.card:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:0 8px 22px #1450b81f}
+.card .ico{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#eef3fc;color:var(--blue)}
+.card .ico svg{width:24px;height:24px}
+.card .txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.card b{font-size:15px}.card small{color:var(--mute);font-size:12px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .go{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font-size:16px}
+.card.mine{border-color:var(--teal);box-shadow:0 0 0 3px #14b8c826}
+.card.mine:after{content:"پیشنهاد برای سیستم شما";position:absolute;top:-10px;left:14px;background:var(--teal);color:#fff;font-size:11px;padding:0 8px;border-radius:99px}
+h2.sec{margin:0 0 4px;font-size:20px}
+.tabs{display:flex;gap:8px;margin:14px 0 18px}
+.tabs button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 18px;cursor:pointer;color:var(--mute)}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.guide{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:center}
+.guide.on{display:grid}
+@media(max-width:720px){.guide.on{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:28px}}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:10px 48px 10px 12px;border-radius:12px;cursor:pointer;color:var(--mute);transition:.25s;font-size:14px}
+.steps li:before{content:counter(s);position:absolute;right:12px;top:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#eef3fc;color:var(--blue);font-weight:700;font-size:13px}
+.steps li.on{background:#eef6ff;color:var(--ink)}
+.steps li.on:before{background:var(--blue);color:#fff}
+.steps b{color:var(--ink)}
+.ltr{direction:ltr;unicode-bidi:isolate;font-size:.88em;background:#f1f4f9;padding:0 6px;border-radius:6px;white-space:nowrap}
+/* animated screen */
+.screen{direction:ltr;position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;font-family:-apple-system,"Segoe UI",Helvetica,sans-serif;font-size:11px;color:#222;box-shadow:inset 0 0 0 1px #0001}
+.screen.mac{background:linear-gradient(160deg,#5b8def,#9b6fd6 60%,#e88fb0)}
+.screen.win{background:linear-gradient(160deg,#0a3d91,#1a73d9 60%,#5fb3f6)}
+.scene{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(.96);transition:opacity .45s,transform .45s;pointer-events:none}
+.scene.on{opacity:1;transform:none}
+.dlg{background:#f4f4f6ee;border-radius:12px;width:62%;padding:16px;text-align:center;box-shadow:0 12px 40px #0005}
+.dlg .ai{width:34px;height:34px;margin:0 auto 6px}
+.dlg h4{margin:0 0 4px;font-size:12px}.dlg p{margin:0 0 12px;color:#555;font-size:10px;line-height:1.4}
+.btns{display:flex;gap:6px}.btns span{flex:1;padding:5px;border-radius:6px;background:#e2e2e6}
+.btns .pri{background:#0a7cff;color:#fff}
+.set{background:#fff;border-radius:10px;width:86%;height:78%;display:flex;overflow:hidden;box-shadow:0 12px 40px #0005}
+.set .side{width:32%;background:#ececf0;padding:22px 6px 6px}
+.set .side div{padding:3px 6px;border-radius:5px;margin-bottom:2px;color:#444}
+.set .side .act{background:#0a7cff;color:#fff}
+.set .main{flex:1;padding:14px 16px;text-align:left}
+.set h5{margin:0 0 10px;font-size:13px}
+.set .box{background:#f5f5f7;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#555;line-height:1.5}
+.set .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ob{background:#e2e2e6;padding:3px 10px;border-radius:6px;white-space:nowrap;color:#222}
+.pw{margin:6px 0 12px;background:#fff;border:1px solid #ccc;border-radius:6px;height:22px;text-align:left;padding:2px 8px;letter-spacing:2px;overflow:hidden;white-space:nowrap}
+.scene.on .pw i{display:inline-block;width:0;overflow:hidden;vertical-align:top;animation:type 1.2s steps(8) .4s forwards}
+@keyframes type{to{width:64px}}
+.ok{display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-size:13px;font-weight:600}
+.ok .bigicon{width:64px;height:64px;filter:drop-shadow(0 8px 18px #0005)}
+.scene.on .bigicon{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.ok .chk{background:#22c55e;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+.ss{background:#0063b1;color:#fff;width:84%;height:80%;padding:16px 18px;text-align:left;box-shadow:0 12px 40px #0005;position:relative}
+.ss h4{margin:0 0 8px;font-size:15px;font-weight:400}
+.ss p{margin:0 0 6px;font-size:10px;opacity:.9}
+.ss u{cursor:pointer}
+.ss .wb{position:absolute;bottom:14px;right:16px;display:flex;gap:6px}
+.ss .wb span{border:1px solid #fff;padding:4px 14px;font-size:10px}
+.ss .wb .pri{background:#fff;color:#0063b1}
+.edge{background:#fff;border-radius:8px;width:72%;padding:12px 14px;text-align:left;box-shadow:0 12px 40px #0005;position:relative}
+.edge .fn{display:flex;gap:8px;align-items:flex-start}.edge .fi{flex:none;width:18px;height:18px;border-radius:4px;background:#fde68a;display:grid;place-items:center;font-size:11px}
+.edge p{margin:0;color:#444;font-size:10px;line-height:1.45}.edge .dots{margin-left:auto;padding:0 6px;border-radius:4px;background:#eee;font-weight:700}
+.edge .menu{position:absolute;right:10px;top:38px;background:#fff;border-radius:6px;box-shadow:0 6px 20px #0003;padding:4px;min-width:90px}
+.edge .menu div{padding:4px 8px;border-radius:4px}
+.edge h4{margin:0 0 6px;font-size:12px}.edge .more{color:#0a66c2;margin:6px 0}.edge .wb2{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.edge .wb2 span{padding:4px 12px;border-radius:5px;background:#eee}.edge .wb2 .pri{background:#0a66c2;color:#fff}
+.uac{width:70%;box-shadow:0 12px 40px #0005;text-align:left}.uac .top{background:#1f5fae;color:#fff;padding:10px 14px;font-size:12px}
+.uac .mid{background:#fff;padding:10px 14px;color:#333;font-size:10px;line-height:1.6}.uac .bot{background:#f0f0f0;padding:8px 14px;display:flex;gap:6px;justify-content:flex-end}
+.uac .bot span{padding:4px 18px;background:#e1e1e1;border:1px solid #bbb}.uac .bot .pri{border-color:#0a66c2}
+.guide .extra{grid-column:1/-1;margin-top:0}
+.cursor{position:absolute;left:0;top:0;width:18px;height:18px;z-index:5;transition:transform 1s cubic-bezier(.5,0,.25,1);pointer-events:none;filter:drop-shadow(0 1px 2px #0007)}
+.cursor:after{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:#fff;opacity:0}
+.cursor.click:after{animation:ripple .5s}
+@keyframes ripple{from{opacity:.8;transform:scale(.3)}to{opacity:0;transform:scale(1.6)}}
+.hit{transition:box-shadow .2s,transform .2s}.hit.press{transform:scale(.94);box-shadow:0 0 0 3px #ffd66b}
+.extra{margin-top:16px;font-size:13px;color:var(--mute);background:#f7f9fd;border-radius:12px;padding:10px 14px}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:8px 0 24px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="hero">
+<svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0B2A6F"/><stop offset=".55" stop-color="#1450B8"/><stop offset="1" stop-color="#14B8C8"/></linearGradient><linearGradient id="lgo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F6B93B"/><stop offset="1" stop-color="#FFD66B"/></linearGradient></defs><rect width="1024" height="1024" rx="232" fill="url(#lg)" stroke="#fff3" stroke-width="16"/><rect x="380" y="462" width="264" height="100" fill="url(#lgo)"/><rect x="268" y="252" width="132" height="520" rx="48" fill="#fff"/><rect x="624" y="252" width="132" height="520" rx="48" fill="#fff"/><circle cx="512" cy="512" r="74" fill="url(#lgo)" stroke="#0E3C93" stroke-width="22"/><circle cx="512" cy="512" r="22" fill="#0E3C93"/></svg>
+<h1>HekmatDesk</h1>
+<p>نرم‌افزار ریموت دسکتاپ هکمت</p>
+</header>
+<div class="wrap">
+__SECTIONS__
+<section class="panel" id="help">
+<h2 class="sec">اولین اجرا بعد از نصب</h2>
+<p class="note">ویندوز و مک بار اول برنامه را باز نمی‌کنند، چون برنامه از فروشگاه آن‌ها نیامده است. این کار فقط یک بار لازم است و آپدیت‌های بعدی خودکار نصب می‌شوند.</p>
+<div class="tabs"><button data-g="mac">مک</button><button data-g="win">ویندوز</button></div>
+
+<div class="guide" data-guide="mac">
+<ol class="steps">
+<li>فایل DMG را باز کن و HekmatDesk را داخل پوشه‌ی <span class="ltr">Applications</span> بکش. برنامه را باز کن. پیام <span class="ltr">Not Opened</span> می‌آید؛ <b><span class="ltr">Done</span></b> را بزن.</li>
+<li>به <span class="ltr">System Settings</span> ← <span class="ltr">Privacy &amp; Security</span> برو، پایین صفحه را ببین و <b><span class="ltr">Open Anyway</span></b> را بزن.</li>
+<li>رمز عبور مک را وارد کن و دوباره <b><span class="ltr">Open Anyway</span></b> را بزن.</li>
+<li>تمام! HekmatDesk باز می‌شود و دفعه‌های بعد دیگر این پیام نمی‌آید.</li>
+</ol>
+<div class="screen mac">
+<div class="scene"><div class="dlg"><svg class="ai" viewBox="0 0 1024 1024"><use href="#appicon"/></svg><h4>“HekmatDesk” Not Opened</h4><p>Apple could not verify “HekmatDesk” is free of malware that may harm your Mac or compromise your privacy.</p><div class="btns"><span>Move to Trash</span><span class="pri hit" data-target>Done</span></div></div></div>
+<div class="scene"><div class="set"><div class="side"><div>Wi‑Fi</div><div>Bluetooth</div><div>General</div><div>Appearance</div><div class="act">Privacy &amp; Security</div><div>Desktop &amp; Dock</div></div><div class="main"><h5>Privacy &amp; Security</h5><div class="box">Allow applications from<br><b>App Store &amp; Known Developers</b></div><div class="box row"><span>“HekmatDesk” was blocked to protect your Mac.</span><span class="ob hit" data-target>Open Anyway</span></div></div></div></div>
+<div class="scene" data-slow><div class="dlg"><svg class="ai" viewBox="0 0 1024 1024"><use href="#appicon"/></svg><h4>Open “HekmatDesk”?</h4><p>Enter your password to allow this.</p><div class="pw"><i>••••••••</i></div><div class="btns"><span>Cancel</span><span class="pri hit" data-target>Open Anyway</span></div></div></div>
+<div class="scene"><div class="ok"><svg class="bigicon" viewBox="0 0 1024 1024"><use href="#appicon"/></svg><span class="chk">✓</span>HekmatDesk</div></div>
+<svg class="cursor" viewBox="0 0 18 18"><path d="M2 1l13 8-6 1.2L6 16z" fill="#000" stroke="#fff" stroke-width="1.3"/></svg>
+</div>
+<div class="extra">بعد از اولین اجرا در مک، HekmatDesk برای کنترل از راه دور دسترسی <span class="ltr">Screen Recording</span> و <span class="ltr">Accessibility</span> می‌خواهد؛ از همان <span class="ltr">Privacy &amp; Security</span> برایش روشن کن و برنامه را یک بار ببند و باز کن.</div>
+</div>
+
+<div class="guide" data-guide="win">
+<ol class="steps">
+<li>اگر مرورگر (<span class="ltr">Edge</span> یا <span class="ltr">Chrome</span>) گفت فایل معمولاً دانلود نمی‌شود، روی <b><span class="ltr">…</span></b> کنار فایل و بعد <b><span class="ltr">Keep</span></b> بزن.</li>
+<li>در پنجره‌ی بعد <span class="ltr">Show more</span> را باز کن و <b><span class="ltr">Keep anyway</span></b> را بزن.</li>
+<li>فایل را اجرا کن. اگر پنجره‌ی آبی <span class="ltr">Windows protected your PC</span> فقط دکمه‌ی <span class="ltr">Don't run</span> داشت، روی نوشته‌ی کوچک <b><span class="ltr">More info</span></b> بزن.</li>
+<li>حالا دکمه‌ی <b><span class="ltr">Run anyway</span></b> ظاهر می‌شود؛ آن را بزن.</li>
+<li>در پنجره‌ی <span class="ltr">User Account Control</span> گزینه‌ی <b><span class="ltr">Yes</span></b> را بزن.</li>
+<li>تمام! نصب انجام می‌شود و دفعه‌های بعد دیگر این پیام‌ها نمی‌آید.</li>
+</ol>
+<div class="screen win">
+<div class="scene"><div class="edge"><div class="fn"><span class="fi">⚠</span><p><b>HekmatDesk-setup.exe</b> isn't commonly downloaded. Make sure you trust it before you open it.</p><span class="dots">…</span></div><div class="menu"><div>Delete</div><div class="hit" data-target>Keep</div><div>Report this file as safe</div></div></div></div>
+<div class="scene"><div class="edge"><h4>Make sure you trust HekmatDesk-setup.exe before you open it</h4><p>Microsoft Defender SmartScreen couldn't verify if this file is safe because it isn't commonly downloaded.</p><p class="more">Show less ⌃</p><div class="wb2"><span>Delete</span><span class="pri hit" data-target>Keep anyway</span></div></div></div>
+<div class="scene"><div class="ss"><h4>Windows protected your PC</h4><p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p><p><u class="hit" data-target>More info</u></p><div class="wb"><span>Don't run</span></div></div></div>
+<div class="scene"><div class="ss"><h4>Windows protected your PC</h4><p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p><p>App: HekmatDesk-setup.exe<br>Publisher: Unknown publisher</p><div class="wb"><span class="hit" data-target>Run anyway</span><span>Don't run</span></div></div></div>
+<div class="scene"><div class="uac"><div class="top">User Account Control</div><div class="mid"><b>Do you want to allow this app from an unknown publisher to make changes to your device?</b><br>HekmatDesk-setup.exe<br>Publisher: Unknown</div><div class="bot"><span class="pri hit" data-target>Yes</span><span>No</span></div></div></div>
+<div class="scene"><div class="ok"><svg class="bigicon" viewBox="0 0 1024 1024"><use href="#appicon"/></svg><span class="chk">✓</span>HekmatDesk</div></div>
+<svg class="cursor" viewBox="0 0 18 18"><path d="M2 1l13 8-6 1.2L6 16z" fill="#fff" stroke="#000" stroke-width="1.3"/></svg>
+</div>
+<div class="extra">اگر هیچ‌کدام از این پنجره‌ها نیامد ولی برنامه اجرا نشد: روی فایل نصب راست‌کلیک کن ← <span class="ltr">Properties</span> ← تیک <span class="ltr">Unblock</span> پایین صفحه را بزن ← <span class="ltr">OK</span> و دوباره اجرا کن.<br>
+اگر در ویندوز ۱۱ پیام <span class="ltr">Smart App Control blocked an app</span> آمد، دکمه‌ای برای ادامه ندارد؛ با پشتیبانی تماس بگیر.</div>
+</div>
+
+</section>
+<footer>HekmatDesk · desk.aryatag.ir</footer>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ag" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0B2A6F"/><stop offset=".55" stop-color="#1450B8"/><stop offset="1" stop-color="#14B8C8"/></linearGradient><symbol id="appicon" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="232" fill="url(#ag)"/><rect x="380" y="462" width="264" height="100" fill="#F6B93B"/><rect x="268" y="252" width="132" height="520" rx="48" fill="#fff"/><rect x="624" y="252" width="132" height="520" rx="48" fill="#fff"/><circle cx="512" cy="512" r="74" fill="#F6B93B" stroke="#0E3C93" stroke-width="22"/></symbol></defs></svg>
+<script>
+(function(){
+  var ua = navigator.userAgent, os = /Windows/.test(ua) ? "win" : /Mac/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac"
+         : /Android/.test(ua) ? "android" : /Linux/.test(ua) ? "linux" : "";
+  var first = document.querySelector('.card[data-os="' + os + '"]');
+  if (first) first.classList.add("mine");
+
+  function player(g) {
+    var screen = g.querySelector(".screen"), scenes = g.querySelectorAll(".scene"),
+        steps = g.querySelectorAll(".steps li"), cur = g.querySelector(".cursor"), i = 0, timers = [];
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function show(n) {
+      timers.forEach(clearTimeout); timers = []; i = n;
+      for (var k = 0; k < scenes.length; k++) {
+        scenes[k].classList.toggle("on", k === n); steps[k].classList.toggle("on", k === n);
+      }
+      var slow = scenes[n].hasAttribute("data-slow"), tgt = scenes[n].querySelector("[data-target]"), s = screen.getBoundingClientRect();
+      cur.style.transition = "none";
+      cur.style.transform = "translate(" + s.width * 0.55 + "px," + s.height * 0.92 + "px)";
+      cur.style.opacity = tgt ? 1 : 0;
+      later(function () {
+        if (!tgt) return;
+        var r = tgt.getBoundingClientRect();
+        cur.style.transition = "";
+        cur.style.transform = "translate(" + (r.left - s.left + r.width / 2) + "px," + (r.top - s.top + r.height / 2) + "px)";
+      }, slow ? 1700 : 500);
+      var clickAt = slow ? 2900 : 1700;
+      later(function () {
+        if (!tgt) return;
+        cur.classList.remove("click"); void cur.offsetWidth; cur.classList.add("click"); tgt.classList.add("press");
+      }, clickAt);
+      later(function () { if (tgt) tgt.classList.remove("press"); }, clickAt + 250);
+      later(function () { show((i + 1) % scenes.length); }, tgt ? clickAt + 900 : 2600);
+    }
+    steps.forEach(function (li, k) { li.addEventListener("click", function () { show(k); }); });
+    return { start: function () { show(0); }, stop: function () { timers.forEach(clearTimeout); } };
+  }
+
+  var guides = {}, active;
+  document.querySelectorAll(".guide").forEach(function (g) { guides[g.dataset.guide] = { el: g, p: player(g) }; });
+  function pick(name) {
+    if (active) { active.p.stop(); active.el.classList.remove("on"); }
+    active = guides[name]; active.el.classList.add("on");
+    document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.g === name); });
+    active.p.start();
+  }
+  document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { pick(b.dataset.g); }); });
+  pick(os === "win" ? "win" : "mac");
+})();
+</script>
+</body></html>
