@@ -71,6 +71,7 @@ GATES = {
     "build-rustdesk-android-universal": "inputs.android",
     "build-rustdesk-linux": "inputs.linux",
     "build-rustdesk-linux-riscv64": "false",
+    "build-rustdesk-linux-drm": "inputs.linux",
     "build-rustdesk-linux-sciter": "false",
     "build-appimage": "inputs.linux",
     "build-flatpak": "inputs.linux",
