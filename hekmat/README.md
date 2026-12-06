@@ -29,6 +29,13 @@ startup) and update silently when idle; "Auto update" is on by default.
 Signing key: public key in `apply_branding.py` / `server/hekmatdesk-sync.py`, seed in the
 `UPDATE_SIGNING_SEED` repo secret (backup kept offline). Server files: `server/`.
 
+## Online systems panel
+
+`server/hekmatdesk-panel.py` (+ `.service`) runs on the RustDesk VM at `http://192.168.10.198:8090`
+(LAN only; port 8090 is not forwarded). It lists every ID registered in hbbs's database and asks hbbs
+which are online, the same way the client's address book does. It records "last online" itself and
+lets you give each ID a name. Login: `admin`, password in `/etc/hekmatdesk-panel.env` on the VM.
+
 ## Update from upstream
 
 ```bash
