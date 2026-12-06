@@ -166,18 +166,39 @@ def cleanup(keep):
         shutil.rmtree(d, ignore_errors=True)
 
 
-def section(title, note, tag):
+OS_OF = [(r"\.dmg$", "mac"), (r"\.(exe|msi)$", "win"), (r"\.apk$", "android"),
+         (r"\.(deb|rpm|AppImage)$", "linux")]
+ICONS = {
+    "mac": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
+           '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M1 20h22"/></svg>',
+    "win": '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5z'
+           'M3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>',
+    "android": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" '
+               'width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+    "linux": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
+             '<path d="M4 17l6-5-6-5M12 19h8"/></svg>',
+}
+PAGE = Path(__file__).with_name("hekmatdesk-page.html")
+
+
+def section(title, note, tag, pre=False):
     from html import escape
-    rows = []
+    cards = []
     for f in sorted((RELEASES / tag).iterdir()):
         if f.name.startswith("rustdesk-update"):
             continue
         label = next((l for pat, l in LABELS if re.search(pat, f.name)), f.name)
+        os_ = next((o for pat, o in OS_OF if re.search(pat, f.name)), "")
         url = f"/rustdesk/rustdesk/releases/download/{tag}/{f.name}"
-        rows.append(f'<a class="dl" href="{escape(url)}"><b>{escape(label)}</b>'
-                    f'<span>{escape(f.name)} · {f.stat().st_size / 1e6:.1f} MB</span></a>')
-    return (f'<section><h2>{title} <small>{escape(tag)}</small></h2><p>{note}</p>'
-            + "".join(rows) + "</section>")
+        cards.append(f'<a class="card" data-os="{os_}" href="{escape(url)}">'
+                     f'<span class="ico">{ICONS.get(os_, ICONS["linux"])}</span>'
+                     f'<span class="txt"><b>{escape(label)}</b>'
+                     f'<small>{escape(f.name)} · {f.stat().st_size / 1e6:.1f} MB</small></span>'
+                     f'<span class="go">↓</span></a>')
+    return (f'<section class="panel"><div class="rel-head"><h2>{title}</h2>'
+            f'<span class="tag">v{escape(tag)}</span></div>'
+            + (f'<p class="note{" pre" if pre else ""}">{note}</p>' if note else '<div style="height:16px"></div>')
+            + f'<div class="grid">{"".join(cards)}</div></section>')
 
 
 def write_page(latest, pre):
@@ -185,28 +206,10 @@ def write_page(latest, pre):
     if latest:
         parts.append(section("نسخه‌ی پایدار", "برای نصب روی همه‌ی سیستم‌ها.", latest))
     if pre:
-        parts.append(section("نسخه‌ی آزمایشی", "فقط برای تست؛ هنوز به‌صورت خودکار برای کلاینت‌ها ارسال نمی‌شود.", pre))
+        parts.append(section("نسخه‌ی آزمایشی", "", pre, pre=True))
     if not parts:
-        parts.append("<p>هنوز نسخه‌ای منتشر نشده است.</p>")
-    html = f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دانلود HekmatDesk</title>
-<style>
-body{{font-family:Vazirmatn,Tahoma,sans-serif;background:#f4f7fb;color:#0B2A6F;margin:0;padding:32px 16px}}
-main{{max-width:640px;margin:auto}}
-h1{{margin:0 0 4px}} h2 small{{color:#14B8C8;font-weight:normal}}
-section{{background:#fff;border-radius:12px;padding:16px 20px;margin:20px 0;box-shadow:0 1px 4px #0001}}
-.dl{{display:flex;justify-content:space-between;gap:12px;padding:12px;margin:8px 0;border:1px solid #dde5f2;
-border-radius:8px;text-decoration:none;color:inherit}} .dl:hover{{border-color:#1450B8;background:#f0f5ff}}
-.dl span{{color:#667;font-size:13px;direction:ltr}} footer{{color:#667;font-size:13px}}
-</style></head><body><main>
-<h1>HekmatDesk</h1><p>نرم‌افزار ریموت دسکتاپ هکمت</p>
-{''.join(parts)}
-<footer>ویندوز: اگر SmartScreen هشدار داد، More info ← Run anyway.<br>
-مک: بعد از نصب، روی برنامه راست‌کلیک ← Open.</footer>
-</main></body></html>
-"""
+        parts.append('<section class="panel"><p>هنوز نسخه‌ای منتشر نشده است.</p></section>')
+    html = PAGE.read_text(encoding="utf-8").replace("__SECTIONS__", "\n".join(parts))
     write_atomic(ROOT / "index.html", html.encode())
 
 
