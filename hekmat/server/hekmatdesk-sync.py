@@ -138,6 +138,10 @@ LABELS = [
     (r"-x86_64\.msi$", "ویندوز ۶۴ بیتی (MSI)"),
     (r"-aarch64\.dmg$", "مک (Apple Silicon)"),
     (r"-x86_64\.dmg$", "مک (Intel)"),
+    (r"-universal.*\.apk$", "اندروید (همه‌ی گوشی‌ها)"),
+    (r"-aarch64.*\.apk$", "اندروید ۶۴ بیتی (arm64)"),
+    (r"-armv7.*\.apk$", "اندروید ۳۲ بیتی (armv7)"),
+    (r"-x86_64.*\.apk$", "اندروید x86_64"),
     (r"\.apk$", "اندروید"),
     (r"\.deb$", "لینوکس (deb)"),
     (r"\.rpm$", "لینوکس (rpm)"),
@@ -184,7 +188,8 @@ PAGE = Path(__file__).with_name("hekmatdesk-page.html")
 def section(title, note, tag, pre=False):
     from html import escape
     cards = []
-    for f in sorted((RELEASES / tag).iterdir()):
+    rank = lambda f: (next((i for i, (pat, _) in enumerate(LABELS) if re.search(pat, f.name)), len(LABELS)), f.name)
+    for f in sorted((RELEASES / tag).iterdir(), key=rank):
         if f.name.startswith("rustdesk-update"):
             continue
         label = next((l for pat, l in LABELS if re.search(pat, f.name)), f.name)

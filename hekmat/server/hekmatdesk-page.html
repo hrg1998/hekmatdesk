@@ -93,6 +93,14 @@ h2.sec{margin:0 0 4px;font-size:20px}
 .uac{width:70%;box-shadow:0 12px 40px #0005;text-align:left}.uac .top{background:#1f5fae;color:#fff;padding:10px 14px;font-size:12px}
 .uac .mid{background:#fff;padding:10px 14px;color:#333;font-size:10px;line-height:1.6}.uac .bot{background:#f0f0f0;padding:8px 14px;display:flex;gap:6px;justify-content:flex-end}
 .uac .bot span{padding:4px 18px;background:#e1e1e1;border:1px solid #bbb}.uac .bot .pri{border-color:#0a66c2}
+.screen.android{background:linear-gradient(160deg,#0f5132,#198754 60%,#5cc28b);font-family:Roboto,"Segoe UI",sans-serif}
+.phone{width:34%;height:92%;background:#fff;border-radius:18px;border:5px solid #111;box-shadow:0 12px 40px #0006;display:flex;flex-direction:column;justify-content:center;padding:10px;text-align:left;font-size:8.5px;color:#222;line-height:1.45}
+.phone h4{margin:0 0 6px;font-size:10px}.phone p{margin:0 0 8px;color:#555}.phone .ab{display:flex;justify-content:flex-end;gap:10px;color:#1a73e8;font-weight:600}
+.phone .tg{display:flex;align-items:center;justify-content:space-between;background:#f1f3f4;border-radius:8px;padding:6px 8px}
+.phone .sw{width:22px;height:12px;border-radius:99px;background:#bbb;position:relative}.phone .sw:after{content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:#fff;transition:.3s}
+.scene.on .phone .sw.flip{animation:swon .3s 2s forwards}.scene.on .phone .sw.flip:after{animation:knob .3s 2s forwards}
+@keyframes swon{to{background:#1a73e8}}@keyframes knob{to{left:12px}}
+.phone .pi{width:28px;height:28px;margin-bottom:6px}
 .guide .extra{grid-column:1/-1;margin-top:0}
 .cursor{position:absolute;left:0;top:0;width:18px;height:18px;z-index:5;transition:transform 1s cubic-bezier(.5,0,.25,1);pointer-events:none;filter:drop-shadow(0 1px 2px #0007)}
 .cursor:after{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:#fff;opacity:0}
@@ -112,8 +120,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:8px 0 24px}
 __SECTIONS__
 <section class="panel" id="help">
 <h2 class="sec">اولین اجرا بعد از نصب</h2>
-<p class="note">ویندوز و مک بار اول برنامه را باز نمی‌کنند، چون برنامه از فروشگاه آن‌ها نیامده است. این کار فقط یک بار لازم است و آپدیت‌های بعدی خودکار نصب می‌شوند.</p>
-<div class="tabs"><button data-g="mac">مک</button><button data-g="win">ویندوز</button></div>
+<p class="note">ویندوز، مک و اندروید بار اول جلوی نصب یا اجرای برنامه را می‌گیرند، چون برنامه از فروشگاه آن‌ها نیامده است. این کار فقط یک بار لازم است و آپدیت‌های بعدی خودکار نصب می‌شوند.</p>
+<div class="tabs"><button data-g="mac">مک</button><button data-g="win">ویندوز</button><button data-g="android">اندروید</button></div>
 
 <div class="guide" data-guide="mac">
 <ol class="steps">
@@ -152,6 +160,25 @@ __SECTIONS__
 </div>
 <div class="extra">اگر هیچ‌کدام از این پنجره‌ها نیامد ولی برنامه اجرا نشد: روی فایل نصب راست‌کلیک کن ← <span class="ltr">Properties</span> ← تیک <span class="ltr">Unblock</span> پایین صفحه را بزن ← <span class="ltr">OK</span> و دوباره اجرا کن.<br>
 اگر در ویندوز ۱۱ پیام <span class="ltr">Smart App Control blocked an app</span> آمد، دکمه‌ای برای ادامه ندارد؛ با پشتیبانی تماس بگیر.</div>
+</div>
+
+<div class="guide" data-guide="android">
+<ol class="steps">
+<li>فایل APK را از همین صفحه دانلود و باز کن. اگر گوشی گفت نصب از این منبع مجاز نیست، <b><span class="ltr">Settings</span></b> را بزن.</li>
+<li>گزینه‌ی <b><span class="ltr">Allow from this source</span></b> را روشن کن و برگرد.</li>
+<li>در پنجره‌ی نصب، <b><span class="ltr">Install</span></b> را بزن.</li>
+<li>اگر <span class="ltr">Google Play Protect</span> هشدار داد، <span class="ltr">More details</span> و بعد <b><span class="ltr">Install anyway</span></b> را بزن.</li>
+<li>تمام! HekmatDesk نصب شد.</li>
+</ol>
+<div class="screen android">
+<div class="scene"><div class="phone"><h4>Install blocked</h4><p>For your security, your phone currently isn't allowed to install unknown apps from this source.</p><div class="ab"><span>Cancel</span><span class="hit" data-target>Settings</span></div></div></div>
+<div class="scene"><div class="phone"><h4>Install unknown apps</h4><p>Chrome</p><div class="tg"><span>Allow from this source</span><span class="sw flip hit" data-target></span></div></div></div>
+<div class="scene"><div class="phone"><svg class="pi" viewBox="0 0 1024 1024"><use href="#appicon"/></svg><h4>HekmatDesk</h4><p>Do you want to install this app?</p><div class="ab"><span>Cancel</span><span class="hit" data-target>Install</span></div></div></div>
+<div class="scene"><div class="phone"><h4>Google Play Protect</h4><p>Play Protect doesn't recognise this app's developer.</p><p style="color:#1a73e8">More details ⌃</p><div class="ab"><span class="hit" data-target>Install anyway</span><span>OK</span></div></div></div>
+<div class="scene"><div class="ok"><svg class="bigicon" viewBox="0 0 1024 1024"><use href="#appicon"/></svg><span class="chk">✓</span>HekmatDesk</div></div>
+<svg class="cursor" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="#fff" fill-opacity=".75" stroke="#000" stroke-opacity=".4"/></svg>
+</div>
+<div class="extra">اگر نمی‌دانی کدام نسخه را بگیری، «همه‌ی گوشی‌ها» را دانلود کن. برای اینکه دیگران بتوانند گوشی را کنترل کنند، بعد از نصب HekmatDesk دسترسی‌های <span class="ltr">Accessibility</span> و ضبط صفحه را از خود برنامه فعال کن.</div>
 </div>
 
 </section>
@@ -205,7 +232,7 @@ __SECTIONS__
     active.p.start();
   }
   document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { pick(b.dataset.g); }); });
-  pick(os === "win" ? "win" : "mac");
+  pick(os === "win" ? "win" : os === "android" ? "android" : "mac");
 })();
 </script>
 </body></html>
