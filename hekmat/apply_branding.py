@@ -71,6 +71,14 @@ sub(xc, r'PRODUCT_BUNDLE_IDENTIFIER = .*', f'PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE
 sub(xc, r'PRODUCT_COPYRIGHT = .*', f'PRODUCT_COPYRIGHT = {COPYRIGHT}')
 # the project file sets the id per configuration, overriding AppInfo.xcconfig; RustDesk uses
 # com.carriez.rustdesk, and sharing it mixes up the two apps' privacy permissions
+# Android: own name and application id so it installs next to RustDesk; the Kotlin namespace
+# (and the ffi JNI names) stay as they are
+replace_all("flutter/android/app/build.gradle", 'applicationId "com.carriez.flutter_hbb"', f'applicationId "{BUNDLE_ID}"')
+replace_all("flutter/android/app/src/main/AndroidManifest.xml", 'android:label="RustDesk"', f'android:label="{APP_NAME}"')
+replace_all("flutter/android/app/src/main/AndroidManifest.xml", 'android:label="RustDesk Input"', f'android:label="{APP_NAME} Input"')
+replace_all("flutter/android/app/src/main/res/values/strings.xml", "RustDesk", APP_NAME)
+replace_all("flutter/android/app/src/main/kotlin/com/carriez/flutter_hbb/MainService.kt",
+            'DEFAULT_NOTIFY_TITLE = "RustDesk"', f'DEFAULT_NOTIFY_TITLE = "{APP_NAME}"')
 replace_all("flutter/macos/Runner.xcodeproj/project.pbxproj", "PRODUCT_BUNDLE_IDENTIFIER = com.carriez.rustdesk;",
             f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID};")
 replace_all("flutter/macos/Runner/Base.lproj/MainMenu.xib", 'customModule="RustDesk"', f'customModule="{APP_NAME}"')

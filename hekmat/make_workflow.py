@@ -261,6 +261,8 @@ def main():
             part = windows_flutter(part)
         elif name == "build-for-macOS":
             part = macos(part)
+        elif name.startswith("build-rustdesk-android"):
+            part = part.replace("rustdesk-${{ env.VERSION }}", "HekmatDesk-${{ env.VERSION }}")
         out.append(part)
     # a job we only disable may be absent from an older upstream release
     missing = {j for j in set(GATES) - seen if GATES[j] != "false"}
