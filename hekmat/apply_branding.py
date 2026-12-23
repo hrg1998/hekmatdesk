@@ -84,6 +84,38 @@ replace_all("flutter/macos/Runner.xcodeproj/project.pbxproj", "PRODUCT_BUNDLE_ID
 replace_all("flutter/macos/Runner/Base.lproj/MainMenu.xib", 'customModule="RustDesk"', f'customModule="{APP_NAME}"')
 replace_all("build.py", "Release/RustDesk.app", f"Release/{APP_NAME}.app")
 
+# --- Linux packages: everything is named hekmatdesk, so it installs next to RustDesk ---
+# The app derives its service, process and .desktop names from the lower-case app name, so the
+# packages have to use that name too. librustdesk.so keeps its name.
+LINUX_NAME = APP_NAME.lower()
+
+
+def linux_names(text):
+    text = text.replace("rustdesk <info@rustdesk.com>", COMPANY).replace("https://rustdesk.com", f"https://{UPDATE_HOST}")
+    return re.sub(r"(?<!lib)rustdesk", LINUX_NAME, text).replace("RustDesk", APP_NAME)
+
+
+for name in ("rustdesk.service", "rustdesk.desktop", "rustdesk-link.desktop"):
+    text = (ROOT / "res" / name).read_text(encoding="utf-8")
+    (ROOT / "res" / linux_names(name)).write_text(linux_names(text), encoding="utf-8", newline="")
+appimage = "appimage/AppImageBuilder-x86_64.yml"
+for path in ("res/rpm-flutter.spec", "res/rpm-flutter-suse.spec", appimage,
+             *(f"res/DEBIAN/{s}" for s in ("preinst", "postinst", "prerm", "postrm"))):
+    p = ROOT / path
+    p.write_text(linux_names(p.read_text(encoding="utf-8")), encoding="utf-8", newline="")
+sub(appimage, r"(?m)^    name: \S+$", f"    name: {APP_NAME}")  # also the AppImage's file name
+build_py = (ROOT / "build.py").read_text(encoding="utf-8")
+for func in ("generate_control_file", "build_flutter_deb"):
+    build_py, n = re.subn(rf"(?ms)^def {func}\(.*?(?=^(?:def |[A-Z_]+ = |# ))", lambda m: linux_names(m.group(0)), build_py)
+    if n != 1:
+        sys.exit(f"function not found in build.py: {func}")
+(ROOT / "build.py").write_text(build_py, encoding="utf-8", newline="")
+sub("flutter/linux/CMakeLists.txt", r'set\(BINARY_NAME "[^"]*"\)', f'set(BINARY_NAME "{LINUX_NAME}")')
+gtk = "flutter/linux/my_application.cc"
+sub(gtk, r'gtk_icon_theme_load_icon\(theme, "[^"]*"', f'gtk_icon_theme_load_icon(theme, "{LINUX_NAME}"')
+sub(gtk, r'gtk_header_bar_set_title\(header_bar, "[^"]*"', f'gtk_header_bar_set_title(header_bar, "{APP_NAME}"')
+sub(gtk, r'gtk_window_set_title\(window, "[^"]*"', f'gtk_window_set_title(window, "{APP_NAME}"')
+
 # --- release version (set by the workflow's "version" input) ---
 version = os.environ.get("HEKMAT_VERSION", "").strip()
 if version:
@@ -93,6 +125,9 @@ if version:
         sub(toml, r'(?m)^version = "[^"]*"', f'version = "{version}"')
     for pkg in ("rustdesk", "rustdesk-portable-packer"):
         sub("Cargo.lock", rf'(name = "{pkg}"\nversion = )"[^"]*"', rf'\g<1>"{version}"')
+    for spec in ("res/rpm-flutter.spec", "res/rpm-flutter-suse.spec"):
+        sub(spec, r"(?m)^(Version: +)\S+", rf"\g<1>{version}")
+    sub(appimage, r"(?m)^    version: \S+$", f"    version: {version}")
     sub("flutter/pubspec.yaml", r'(?m)^version: [0-9.]+\+', f'version: {version}+')
 
 # --- auto-update from our own server instead of api.rustdesk.com / GitHub rustdesk ---

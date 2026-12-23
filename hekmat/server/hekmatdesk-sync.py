@@ -27,6 +27,7 @@ KEY_ID = "2026-ed25519-main"
 CONTEXT = b"RustDesk update metadata v1\n"
 ROOT = Path(os.environ.get("HEKMATDESK_WWW", "/var/www/hekmatdesk"))
 RELEASES = ROOT / "rustdesk/rustdesk/releases/download"
+MANIFEST = ".assets.json"  # what a mirrored release was made from
 
 
 def log(msg):
@@ -75,6 +76,18 @@ def publish_pointer(tag):
         log(f"clients now see {tag}")
 
 
+def asset_list(rel):
+    """Name -> digest of every release file; changes when one is added or replaced on GitHub."""
+    return {a["name"]: a.get("digest") or a.get("updated_at") for a in rel.get("assets", [])}
+
+
+def is_mirrored(rel, tag):
+    try:
+        return json.loads((RELEASES / tag / MANIFEST).read_text()) == asset_list(rel)
+    except (OSError, ValueError):
+        return False
+
+
 def mirror(rel, tag):
     assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
     if "rustdesk-update.json" not in assets or "rustdesk-update.json.sig" not in assets:
@@ -120,6 +133,7 @@ def mirror(rel, tag):
                 raise RuntimeError(f"{name} does not match GitHub's sha256")
         (staging / "rustdesk-update.json").write_bytes(meta_bytes)
         (staging / "rustdesk-update.json.sig").write_bytes(get(assets["rustdesk-update.json.sig"]))
+        (staging / MANIFEST).write_text(json.dumps(asset_list(rel)))
         for p in staging.iterdir():
             os.chmod(p, 0o644)
         os.chmod(staging, 0o755)
@@ -143,9 +157,10 @@ LABELS = [
     (r"-armv7.*\.apk$", "اندروید ۳۲ بیتی (armv7)"),
     (r"-x86_64.*\.apk$", "اندروید x86_64"),
     (r"\.apk$", "اندروید"),
-    (r"\.deb$", "لینوکس (deb)"),
-    (r"\.rpm$", "لینوکس (rpm)"),
-    (r"\.AppImage$", "لینوکس (AppImage)"),
+    (r"\.deb$", "لینوکس: اوبونتو و دبیان (deb)"),
+    (r"(?<!-suse)\.rpm$", "لینوکس: فدورا و RHEL (rpm)"),
+    (r"-suse\.rpm$", "لینوکس: openSUSE (rpm)"),
+    (r"\.AppImage$", "لینوکس: بدون نصب (AppImage)"),
 ]
 
 
@@ -190,7 +205,7 @@ def section(title, note, tag, pre=False):
     cards = []
     rank = lambda f: (next((i for i, (pat, _) in enumerate(LABELS) if re.search(pat, f.name)), len(LABELS)), f.name)
     for f in sorted((RELEASES / tag).iterdir(), key=rank):
-        if f.name.startswith("rustdesk-update"):
+        if f.name.startswith(("rustdesk-update", ".")):
             continue
         label = next((l for pat, l in LABELS if re.search(pat, f.name)), f.name)
         os_ = next((o for pat, o in OS_OF if re.search(pat, f.name)), "")
@@ -243,8 +258,14 @@ def main():
 
     RELEASES.mkdir(parents=True, exist_ok=True)
     for rel, tag in ((latest_rel, latest), (pre_rel, pre)):
-        if tag and not (RELEASES / tag / "rustdesk-update.json").exists():
-            mirror(rel, tag)
+        if tag and not is_mirrored(rel, tag):
+            try:
+                mirror(rel, tag)
+            except Exception as e:
+                # keep serving the copy we have, e.g. while a build is still uploading files
+                if not (RELEASES / tag / "rustdesk-update.json").exists():
+                    raise
+                log(f"could not refresh {tag}, keeping the current copy: {e}")
     if latest:
         publish_pointer(latest)
     else:

@@ -101,6 +101,18 @@ h2.sec{margin:0 0 4px;font-size:20px}
 .scene.on .phone .sw.flip{animation:swon .3s 2s forwards}.scene.on .phone .sw.flip:after{animation:knob .3s 2s forwards}
 @keyframes swon{to{background:#1a73e8}}@keyframes knob{to{left:12px}}
 .phone .pi{width:28px;height:28px;margin-bottom:6px}
+.screen.linux{background:linear-gradient(160deg,#2c1338,#77216f 55%,#e95420);font-family:Ubuntu,Cantarell,"Segoe UI",sans-serif}
+.tb{display:flex;align-items:center;gap:5px;padding:6px 10px;background:#3a3a3a;color:#ddd;font-size:10px}.tb i{width:8px;height:8px;border-radius:50%;background:#777}.tb i:nth-child(3){margin-right:8px;background:#e95420}
+.term,.files{width:86%;height:70%;border-radius:10px;overflow:hidden;text-align:left;box-shadow:0 12px 40px #0006;position:relative}
+.term{background:#300a24;color:#eee}.term .tx{padding:12px;font:10px/1.9 ui-monospace,Menlo,Consolas,monospace}.term .pr{color:#8ae234}
+.term .ty{display:inline-block;vertical-align:top;white-space:nowrap;overflow:hidden;width:44ch;max-width:100%}
+.scene.on .term .ty{animation:cmd 1.1s steps(44) both}.scene.on .term .l1{animation:line .01s 1.3s both}.scene.on .term .l2{animation:line .01s 2s both}
+@keyframes cmd{from{width:0}}@keyframes line{from{opacity:0}}
+.files{background:#fafafa}.files .fl{display:flex;align-items:center;gap:8px;padding:12px}.files .fl svg{width:24px;height:24px}
+.files .ctx{position:absolute;right:14%;bottom:8%;background:#fff;border-radius:8px;box-shadow:0 6px 20px #0004;padding:4px;min-width:120px}.files .ctx div{padding:3px 10px;border-radius:5px}
+.menu-l{width:60%;text-align:center;color:#fff}.menu-l .q{background:#fff2;border-radius:99px;padding:5px 14px;margin-bottom:16px;text-align:left}
+.menu-l .app{display:inline-flex;flex-direction:column;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;background:#fff2}.menu-l .app svg{width:44px;height:44px}
+.cmd{display:block;direction:ltr;text-align:left;margin:6px 0;padding:6px 10px;border-radius:8px;background:#0f1b3d;color:#e6edff;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
 .guide .extra{grid-column:1/-1;margin-top:0}
 .cursor{position:absolute;left:0;top:0;width:18px;height:18px;z-index:5;transition:transform 1s cubic-bezier(.5,0,.25,1);pointer-events:none;filter:drop-shadow(0 1px 2px #0007)}
 .cursor:after{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:#fff;opacity:0}
@@ -121,7 +133,7 @@ __SECTIONS__
 <section class="panel" id="help">
 <h2 class="sec">اولین اجرا بعد از نصب</h2>
 <p class="note">ویندوز، مک و اندروید بار اول جلوی نصب یا اجرای برنامه را می‌گیرند، چون برنامه از فروشگاه آن‌ها نیامده است. این کار فقط یک بار لازم است و آپدیت‌های بعدی خودکار نصب می‌شوند.</p>
-<div class="tabs"><button data-g="mac">مک</button><button data-g="win">ویندوز</button><button data-g="android">اندروید</button></div>
+<div class="tabs"><button data-g="mac">مک</button><button data-g="win">ویندوز</button><button data-g="android">اندروید</button><button data-g="linux">لینوکس</button></div>
 
 <div class="guide" data-guide="mac">
 <ol class="steps">
@@ -181,6 +193,27 @@ __SECTIONS__
 <div class="extra">اگر نمی‌دانی کدام نسخه را بگیری، «همه‌ی گوشی‌ها» را دانلود کن. برای اینکه دیگران بتوانند گوشی را کنترل کنند، بعد از نصب HekmatDesk دسترسی‌های <span class="ltr">Accessibility</span> و ضبط صفحه را از خود برنامه فعال کن.</div>
 </div>
 
+<div class="guide" data-guide="linux">
+<ol class="steps">
+<li>برای اوبونتو، دبیان و مینت فایل <span class="ltr">deb</span> را از همین صفحه دانلود کن. در پوشه‌ی <span class="ltr">Downloads</span> راست‌کلیک کن و <b><span class="ltr">Open in Terminal</span></b> را بزن.</li>
+<li>این دستور را اجرا کن و رمز عبور سیستم را بزن (موقع تایپ، رمز دیده نمی‌شود):<code class="cmd">sudo apt install ./HekmatDesk-*-x86_64.deb</code></li>
+<li>در منوی برنامه‌ها <b><span class="ltr">HekmatDesk</span></b> را جستجو و باز کن.</li>
+<li>تمام! سرویس HekmatDesk هم نصب شده و با روشن شدن سیستم خودش اجرا می‌شود.</li>
+</ol>
+<div class="screen linux">
+<div class="scene"><div class="files"><div class="tb"><i></i><i></i><i></i>Downloads</div><div class="fl"><svg viewBox="0 0 1024 1024"><use href="#appicon"/></svg>HekmatDesk-x86_64.deb</div><div class="ctx"><div>New Folder…</div><div>Paste</div><div class="hit" data-target>Open in Terminal</div><div>Properties</div></div></div></div>
+<div class="scene"><div class="term"><div class="tb"><i></i><i></i><i></i>Terminal</div><div class="tx"><span class="pr">~/Downloads$</span> <span class="ty">sudo apt install ./HekmatDesk-*-x86_64.deb</span><br><span class="l1">[sudo] password for user:</span><br><span class="l2">Setting up hekmatdesk ...</span></div></div></div>
+<div class="scene"><div class="menu-l"><div class="q">hekmat</div><div class="app hit" data-target><svg viewBox="0 0 1024 1024"><use href="#appicon"/></svg>HekmatDesk</div></div></div>
+<div class="scene"><div class="ok"><svg class="bigicon" viewBox="0 0 1024 1024"><use href="#appicon"/></svg><span class="chk">✓</span>HekmatDesk</div></div>
+<svg class="cursor" viewBox="0 0 18 18"><path d="M2 1l13 8-6 1.2L6 16z" fill="#000" stroke="#fff" stroke-width="1.3"/></svg>
+</div>
+<div class="extra"><b>فدورا و RHEL:</b> <code class="cmd">sudo dnf install ./HekmatDesk-*-x86_64.rpm</code>
+<b>openSUSE:</b> <code class="cmd">sudo zypper install --allow-unsigned-rpm ./HekmatDesk-*-suse.rpm</code>
+<b>بقیه‌ی توزیع‌ها:</b> فایل <span class="ltr">AppImage</span> نصب نمی‌خواهد؛ اجازه‌ی اجرا بده و بازش کن. این نسخه سرویس پس‌زمینه ندارد.<code class="cmd">chmod +x HekmatDesk-*.AppImage &amp;&amp; ./HekmatDesk-*.AppImage</code>
+اگر می‌خواهی بدون حضور کسی به این سیستم وصل شوی، در صفحه‌ی ورود لینوکس نشست <span class="ltr">Xorg</span> (یا <span class="ltr">X11</span>) را انتخاب کن؛ در <span class="ltr">Wayland</span> باید هر بار روی خود سیستم اشتراک صفحه را تأیید کنند.<br>
+در لینوکس آپدیت خودکار نیست؛ برای نسخه‌ی جدید، فایل تازه را از همین صفحه بگیر و به همین روش نصب کن.</div>
+</div>
+
 </section>
 <footer>HekmatDesk · desk.aryatag.ir</footer>
 </div>
@@ -232,7 +265,7 @@ __SECTIONS__
     active.p.start();
   }
   document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { pick(b.dataset.g); }); });
-  pick(os === "win" ? "win" : os === "android" ? "android" : "mac");
+  pick(os === "win" ? "win" : os === "android" ? "android" : os === "linux" ? "linux" : "mac");
 })();
 </script>
 </body></html>

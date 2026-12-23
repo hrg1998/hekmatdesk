@@ -29,6 +29,14 @@ startup) and update silently when idle; "Auto update" is on by default.
 Signing key: public key in `apply_branding.py` / `server/hekmatdesk-sync.py`, seed in the
 `UPDATE_SIGNING_SEED` repo secret (backup kept offline). Server files: `server/`.
 
+## Linux
+
+Built from the `stable` branch: tick only **linux** and set **version** to an existing release (e.g. `1.5.6`)
+to add the x64 deb, rpm (Fedora, openSUSE) and AppImage to it; the signed update metadata is left alone.
+Packages, service and binary are named `hekmatdesk`, so they install next to RustDesk. They reach the
+release only after `test_linux.sh` installed and started them. The site picks up files added to a release
+within 10 minutes. There is no auto-update on Linux.
+
 ## Update from upstream
 
 ```bash

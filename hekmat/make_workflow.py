@@ -30,7 +30,7 @@ on:
         type: boolean
         default: false
       linux:
-        description: "Linux (deb/rpm, AppImage, Flatpak)"
+        description: "Linux x64 (deb, rpm, AppImage)"
         type: boolean
         default: false
       windows_x86:
@@ -71,10 +71,10 @@ GATES = {
     "build-rustdesk-android-universal": "inputs.android",
     "build-rustdesk-linux": "inputs.linux",
     "build-rustdesk-linux-riscv64": "false",
-    "build-rustdesk-linux-drm": "inputs.linux",
+    "build-rustdesk-linux-drm": "false",
     "build-rustdesk-linux-sciter": "false",
     "build-appimage": "inputs.linux",
-    "build-flatpak": "inputs.linux",
+    "build-flatpak": "false",
     "build-rustdesk-web": "false",
 }
 
@@ -83,7 +83,7 @@ GATES = {
 # pre-release; clients get it only after it is marked "latest" on GitHub (hekmat/server sync).
 SIGN_JOB = """  hekmat-sign-update:
     needs: [build-for-windows-flutter, build-for-macOS]
-    if: ${{ always() && inputs.version != '' && inputs.upload-artifact && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    if: ${{ always() && (inputs.windows || inputs.macos) && inputs.version != '' && inputs.upload-artifact && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -133,6 +133,72 @@ SIGN_JOB = """  hekmat-sign-update:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG_NAME" rustdesk-update.json rustdesk-update.json.sig --clobber -R "$GITHUB_REPOSITORY"
+"""
+
+
+# Linux packages reach the release only after they were installed and started (hekmat/test_linux.sh).
+LINUX_JOBS = """
+  hekmat-test-linux:
+    needs: [build-rustdesk-linux, build-appimage]
+    name: test linux ${{ matrix.job.kind }} on ${{ matrix.job.on }}
+    if: ${{ inputs.linux && inputs.upload-artifact }}
+    runs-on: ${{ matrix.job.on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { kind: deb, on: ubuntu-22.04 }
+          - { kind: deb, on: ubuntu-24.04 }
+          - { kind: rpm, on: ubuntu-24.04 }
+          - { kind: rpm-suse, on: ubuntu-24.04 }
+          - { kind: appimage, on: ubuntu-24.04 }
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Download packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: hekmat-linux-*
+          merge-multiple: true
+          path: packages
+
+      - name: Install and start
+        run: bash hekmat/test_linux.sh "${{ matrix.job.kind }}" packages "$VERSION"
+
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: screenshot-${{ matrix.job.kind }}-${{ matrix.job.on }}
+          path: shots
+          if-no-files-found: ignore
+
+  hekmat-publish-linux:
+    needs: [hekmat-test-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: hekmat-linux-*
+          merge-multiple: true
+          path: packages
+
+      - name: Add to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ls -l packages
+          gh release view "$TAG_NAME" >/dev/null 2>&1 ||
+            gh release create "$TAG_NAME" --prerelease --title "$TAG_NAME" --notes "" --target "$GITHUB_SHA"
+          gh release upload "$TAG_NAME" packages/HekmatDesk-* --clobber
 """
 
 
@@ -239,6 +305,60 @@ def macos(body):
     return body
 
 
+def drop_arm64(body, job):
+    body, n = re.subn(r"\n          - \{[^{}]*aarch64-unknown-linux-gnu[^{}]*\}", "", body, count=1)
+    if n != 1 or "aarch64-unknown-linux-gnu" in body.split("steps:")[0]:
+        sys.exit(f"[{job}] failed to drop the arm64 matrix entry")
+    return body
+
+
+def disable_step(body, step, job):
+    body, n = re.subn(rf"(- name: {re.escape(step)}\n(?:(?!      - name:).*\n)*?        if: )[^\n]*",
+                      r"\g<1>false", body, count=1)
+    if n != 1:
+        sys.exit(f"[{job}] could not disable step: {step}")
+    return body
+
+
+def upload_step(name, path):
+    return f"""
+      - name: Upload packages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: {name}
+          if-no-files-found: error
+          path: |
+            {path}
+
+"""
+
+
+def linux(body):
+    j = "linux"
+    body = drop_arm64(body, j)
+    out = APP + "-${{ env.VERSION }}-${{ matrix.job.arch }}"
+    body = must_replace(body, "for name in rustdesk*", "for name in hekmatdesk*", j)
+    body = must_replace(body, '"${name%%.deb}-${{ matrix.job.arch }}.deb"', f'"{out}.deb"', j)
+    body = must_replace(body, '/workspace/"${name%%.rpm}.rpm"', f'/workspace/"{out}.rpm"', j)
+    body = must_replace(body, '/workspace/"${name%%.rpm}-suse.rpm"', f'/workspace/"{out}-suse.rpm"', j)
+    # published by hekmat-publish-linux instead; no Arch package (Arch users have the AppImage)
+    for step in ("Publish debian/rpm package", "Upload deb", "Patch archlinux PKGBUILD", "Build archlinux package",
+                 "Publish archlinux package"):
+        body = disable_step(body, step, j)
+    return body.rstrip("\n") + "\n" + upload_step("hekmat-linux-packages", f"{APP}-*.deb\n            {APP}-*.rpm")
+
+
+def linux_appimage(body):
+    j = "appimage"
+    body = drop_arm64(body, j)
+    deb = APP + "-${{ env.VERSION }}-${{ matrix.job.arch }}.deb"
+    body = must_replace(body, "name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb", "name: hekmat-linux-packages", j)
+    body = must_replace(body, "mv rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb appimage/rustdesk.deb",
+                        f"mv {deb} appimage/hekmatdesk.deb", j)
+    body = disable_step(body, "Publish appimage package", j)
+    return body.rstrip("\n") + "\n" + upload_step("hekmat-linux-appimage", f"appimage/{APP}-*.AppImage")
+
+
 def main():
     text = SRC.read_text(encoding="utf-8")
     head, jobs = text.split("\njobs:\n", 1)
@@ -263,12 +383,16 @@ def main():
             part = macos(part)
         elif name.startswith("build-rustdesk-android"):
             part = part.replace("rustdesk-${{ env.VERSION }}", "HekmatDesk-${{ env.VERSION }}")
+        elif name == "build-rustdesk-linux":
+            part = linux(part)
+        elif name == "build-appimage":
+            part = linux_appimage(part)
         out.append(part)
     # a job we only disable may be absent from an older upstream release
     missing = {j for j in set(GATES) - seen if GATES[j] != "false"}
     if missing:
         sys.exit(f"jobs not found upstream: {sorted(missing)}")
-    jobs_text = "".join(out).rstrip("\n") + "\n\n" + SIGN_JOB
+    jobs_text = "".join(out).rstrip("\n") + "\n\n" + SIGN_JOB + LINUX_JOBS
     DST.write_text(HEADER + env.lstrip("\n") + "\njobs:\n" + jobs_text, encoding="utf-8")
     print("wrote", DST.relative_to(ROOT))
 
