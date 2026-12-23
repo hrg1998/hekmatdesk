@@ -19,6 +19,10 @@ on:
         description: "Linux x64 (deb, rpm, AppImage)"
         type: boolean
         default: false
+      linux_packages_run:
+        description: "Linux: run ID whose packages to test and publish instead of building"
+        type: string
+        default: ""
       windows_x86:
         description: "Windows 32-bit (Sciter UI)"
         type: boolean
@@ -152,6 +156,7 @@ jobs:
             rustdesk.sbom.json
 
   generate-bridge:
+    if: ${{ inputs.linux_packages_run == '' }}
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/bridge.yml
 
@@ -1948,7 +1953,7 @@ jobs:
             signed-apk/HekmatDesk-${{ env.VERSION }}-universal${{ env.suffix }}.apk
 
   build-rustdesk-linux:
-    if: ${{ inputs.linux }}
+    if: ${{ inputs.linux && inputs.linux_packages_run == '' }}
     needs: [generate-bridge]
     name: build rustdesk linux ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.on }}
@@ -2881,7 +2886,7 @@ jobs:
     name: Build appimage ${{ matrix.job.target }}
     needs: [build-rustdesk-linux]
     runs-on: ubuntu-22.04
-    if: ${{ (inputs.upload-artifact) && inputs.linux }}
+    if: ${{ (inputs.upload-artifact) && inputs.linux && inputs.linux_packages_run == '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -3178,8 +3183,11 @@ jobs:
   hekmat-test-linux:
     needs: [build-rustdesk-linux, build-appimage]
     name: test linux ${{ matrix.job.kind }} on ${{ matrix.job.on }}
-    if: ${{ inputs.linux && inputs.upload-artifact }}
+    if: ${{ !failure() && !cancelled() && inputs.linux && inputs.upload-artifact }}
     runs-on: ${{ matrix.job.on }}
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -3201,6 +3209,8 @@ jobs:
           pattern: hekmat-linux-*
           merge-multiple: true
           path: packages
+          run-id: ${{ inputs.linux_packages_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Install and start
         run: bash hekmat/test_linux.sh "${{ matrix.job.kind }}" packages "$VERSION"
@@ -3215,9 +3225,11 @@ jobs:
 
   hekmat-publish-linux:
     needs: [hekmat-test-linux]
+    if: ${{ !failure() && !cancelled() && needs.hekmat-test-linux.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Download packages
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -3225,6 +3237,8 @@ jobs:
           pattern: hekmat-linux-*
           merge-multiple: true
           path: packages
+          run-id: ${{ inputs.linux_packages_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Add to the release
         env:

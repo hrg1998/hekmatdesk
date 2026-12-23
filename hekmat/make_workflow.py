@@ -33,6 +33,10 @@ on:
         description: "Linux x64 (deb, rpm, AppImage)"
         type: boolean
         default: false
+      linux_packages_run:
+        description: "Linux: run ID whose packages to test and publish instead of building"
+        type: string
+        default: ""
       windows_x86:
         description: "Windows 32-bit (Sciter UI)"
         type: boolean
@@ -60,6 +64,7 @@ on:
 # job -> extra condition ("false" disables the job)
 GATES = {
     "generate-sbom": "false",
+    "generate-bridge": "inputs.linux_packages_run == ''",
     "build-RustDeskTempTopMostWindow": "inputs.windows",
     "build-for-windows-flutter": "inputs.windows",
     "build-for-windows-sciter": "inputs.windows_x86",
@@ -69,11 +74,11 @@ GATES = {
     "publish_unsigned": "false",
     "build-rustdesk-android": "inputs.android",
     "build-rustdesk-android-universal": "inputs.android",
-    "build-rustdesk-linux": "inputs.linux",
+    "build-rustdesk-linux": "inputs.linux && inputs.linux_packages_run == ''",
     "build-rustdesk-linux-riscv64": "false",
     "build-rustdesk-linux-drm": "false",
     "build-rustdesk-linux-sciter": "false",
-    "build-appimage": "inputs.linux",
+    "build-appimage": "inputs.linux && inputs.linux_packages_run == ''",
     "build-flatpak": "false",
     "build-rustdesk-web": "false",
 }
@@ -141,8 +146,11 @@ LINUX_JOBS = """
   hekmat-test-linux:
     needs: [build-rustdesk-linux, build-appimage]
     name: test linux ${{ matrix.job.kind }} on ${{ matrix.job.on }}
-    if: ${{ inputs.linux && inputs.upload-artifact }}
+    if: ${{ !failure() && !cancelled() && inputs.linux && inputs.upload-artifact }}
     runs-on: ${{ matrix.job.on }}
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -164,6 +172,8 @@ LINUX_JOBS = """
           pattern: hekmat-linux-*
           merge-multiple: true
           path: packages
+          run-id: ${{ inputs.linux_packages_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Install and start
         run: bash hekmat/test_linux.sh "${{ matrix.job.kind }}" packages "$VERSION"
@@ -178,9 +188,11 @@ LINUX_JOBS = """
 
   hekmat-publish-linux:
     needs: [hekmat-test-linux]
+    if: ${{ !failure() && !cancelled() && needs.hekmat-test-linux.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Download packages
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -188,6 +200,8 @@ LINUX_JOBS = """
           pattern: hekmat-linux-*
           merge-multiple: true
           path: packages
+          run-id: ${{ inputs.linux_packages_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Add to the release
         env:

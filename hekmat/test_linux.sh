@@ -7,6 +7,8 @@ kind=$1 dir=$(realpath "$2") version=$3
 base=$dir/HekmatDesk-$version-x86_64
 server=185.129.199.67
 mkdir -p shots
+# The plugins find the bundled Flutter engine only through the app that loads them, so give ldd its path.
+check_libs='lib=/usr/share/hekmatdesk/lib; if LD_LIBRARY_PATH=$lib ldd /usr/share/hekmatdesk/hekmatdesk $lib/*.so | grep "not found"; then exit 1; fi'
 fail() { echo "::error::$kind: $*"; exit 1; }
 
 # Test machines must not register themselves on our server. The counter of the first rule (the ID
@@ -19,7 +21,8 @@ server_attempts() { sudo iptables -nvxL OUTPUT | awk '/dpt:21116/ {print $1; exi
 
 # Start the app on a virtual screen and look for a HekmatDesk window.
 check_window() {
-  sudo apt-get install -y xvfb openbox xdotool imagemagick dbus-x11 >/dev/null
+  # libegl1 + Mesa: every desktop has them, the CI machines do not
+  sudo apt-get install -y xvfb openbox xdotool imagemagick dbus-x11 libegl1 libgl1 libgl1-mesa-dri >/dev/null
   Xvfb :99 -screen 0 1280x800x24 & sleep 2
   export DISPLAY=:99
   openbox & sleep 1
@@ -43,7 +46,7 @@ deb)
   sudo apt-get install -y "$base.deb"
   [ "$(hekmatdesk --version | tail -1)" = "$version" ] || fail "wrong version: $(hekmatdesk --version)"
   [ ! -e /usr/bin/rustdesk ] && [ ! -e /usr/share/rustdesk ] || fail "uses RustDesk's paths"
-  ! ldd /usr/share/hekmatdesk/hekmatdesk /usr/share/hekmatdesk/lib/*.so | grep 'not found' || fail "missing libraries"
+  bash -c "$check_libs" || fail "missing libraries"
   sleep 5
   systemctl is-enabled hekmatdesk && systemctl is-active hekmatdesk || fail "service is not running"
   check_window hekmatdesk
@@ -56,16 +59,17 @@ deb)
   ;;
 rpm | rpm-suse)
   if [ "$kind" = rpm ]; then
-    image=fedora:latest install="dnf install -y /p/${base##*/}.rpm" remove="dnf remove -y hekmatdesk"
+    image=fedora:latest install="dnf install -y systemd desktop-file-utils >/dev/null; dnf install -y /p/${base##*/}.rpm" remove="dnf remove -y hekmatdesk"
   else
     image=opensuse/tumbleweed:latest remove="zypper -n remove hekmatdesk"
-    install="zypper -n install --allow-unsigned-rpm /p/${base##*/}-suse.rpm"
+    # the package scripts need these two; an installed system always has them
+    install="zypper -n install systemd desktop-file-utils >/dev/null; zypper -n install --allow-unsigned-rpm /p/${base##*/}-suse.rpm"
   fi
   # no network to our server: the container only runs --version
   docker run --rm -v "$dir:/p:ro" "$image" bash -euc "
     $install
     [ \"\$(hekmatdesk --version | tail -1)\" = '$version' ]
-    if ldd /usr/share/hekmatdesk/hekmatdesk /usr/share/hekmatdesk/lib/*.so | grep 'not found'; then exit 1; fi
+    $check_libs
     test -f /etc/systemd/system/hekmatdesk.service
     test -f /usr/share/applications/hekmatdesk.desktop
     test ! -e /usr/share/rustdesk
