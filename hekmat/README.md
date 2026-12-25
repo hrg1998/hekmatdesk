@@ -5,7 +5,7 @@ Upstream source stays untouched; branding is applied at build time.
 
 | File | Purpose |
 |---|---|
-| `apply_branding.py` | Sets app name, server `185.129.199.67`, server key, exe/app metadata, copies `overlay/` over the tree |
+| `apply_branding.py` | Sets app name, server `desk.aryatag.ir`, server key, exe/app metadata, copies `overlay/` over the tree |
 | `assets/*.svg` | Logo sources (Hekmat "H" mark, wordmark) |
 | `make_icons.py` | Renders `assets/` into `overlay/` (all icon sizes for Windows, macOS, Linux, Android). Run on macOS with `rsvg-convert` + Pillow |
 | `make_workflow.py` | Generates `.github/workflows/hekmat-build.yml` from upstream `flutter-build.yml` |
