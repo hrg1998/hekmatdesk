@@ -234,6 +234,20 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Provide unzip for flutter-action
+        shell: bash
+        run: |
+          command -v unzip && exit 0
+          mkdir -p "$RUNNER_TEMP/unzip-shim"
+          cat > "$RUNNER_TEMP/unzip-shim/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          set -eu
+          [ $# -eq 5 ] && [ "$1 $2 $4" = "-q -o -d" ] || { echo "unzip shim: unsupported arguments: $*" >&2; exit 2; }
+          MSYS_NO_PATHCONV=1 exec 7z x -y -bso0 -bsp0 "-o$5" "$3"
+          EOF
+          chmod +x "$RUNNER_TEMP/unzip-shim/unzip"
+          cygpath -w "$RUNNER_TEMP/unzip-shim" >> "$GITHUB_PATH"
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.

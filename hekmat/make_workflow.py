@@ -273,8 +273,28 @@ def add_branding_steps(body):
     return "\n".join(out)
 
 
+# GitHub's Windows images lost `unzip` in December 2026 (Git for Windows 2.56 no longer ships it), and
+# flutter-action needs it to unpack the SDK. 7-Zip is on the image; handles `unzip -q -o ZIP -d DIR`.
+UNZIP_STEP = """      - name: Provide unzip for flutter-action
+        shell: bash
+        run: |
+          command -v unzip && exit 0
+          mkdir -p "$RUNNER_TEMP/unzip-shim"
+          cat > "$RUNNER_TEMP/unzip-shim/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          set -eu
+          [ $# -eq 5 ] && [ "$1 $2 $4" = "-q -o -d" ] || { echo "unzip shim: unsupported arguments: $*" >&2; exit 2; }
+          MSYS_NO_PATHCONV=1 exec 7z x -y -bso0 -bsp0 "-o$5" "$3"
+          EOF
+          chmod +x "$RUNNER_TEMP/unzip-shim/unzip"
+          cygpath -w "$RUNNER_TEMP/unzip-shim" >> "$GITHUB_PATH"
+
+"""
+
+
 def windows_flutter(body):
     j = "windows"
+    body = must_replace(body, "      - name: Install flutter\n", UNZIP_STEP + "      - name: Install flutter\n", j, 1)
     # Windows on ARM is not built for now
     body = re.sub(r"\n          - \{\n              target: aarch64-pc-windows-msvc,.*?\n            \}", "", body,
                   count=1, flags=re.S)
