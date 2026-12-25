@@ -14,7 +14,7 @@ from pathlib import Path
 APP_NAME = "HekmatDesk"  # exe, service, config dir, window title
 COMPANY = "Hekmat"
 BUNDLE_ID = "com.hekmat.hekmatdesk"
-SERVER = "185.129.199.67"  # hbbs (ID server); relay is announced by hbbs (-r)
+SERVER = "desk.aryatag.ir"  # hbbs (ID server), a name so it follows our DNS failover; relay is announced by hbbs (-r)
 KEY = "J7f4tVKtuBaXjTx4s4N0IgIpqTG2YbXd+lZMflsliTs="
 COPYRIGHT = f"{COMPANY}. Based on RustDesk (AGPL-3.0)."
 UPDATE_HOST = "desk.aryatag.ir"

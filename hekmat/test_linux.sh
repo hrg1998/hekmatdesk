@@ -5,17 +5,19 @@
 set -euo pipefail
 kind=$1 dir=$(realpath "$2") version=$3
 base=$dir/HekmatDesk-$version-x86_64
-server=185.129.199.67
+server=desk.aryatag.ir
+server_ip=192.0.2.10 # stand-in address (TEST-NET-1), see block_server
 mkdir -p shots
 # The plugins find the bundled Flutter engine only through the app that loads them, so give ldd its path.
 check_libs='lib=/usr/share/hekmatdesk/lib; if LD_LIBRARY_PATH=$lib ldd /usr/share/hekmatdesk/hekmatdesk $lib/*.so | grep "not found"; then exit 1; fi'
 fail() { echo "::error::$kind: $*"; exit 1; }
 
-# Test machines must not register themselves on our server. The counter of the first rule (the ID
-# server's port) also proves that the app has our server built in.
+# Test machines must not register themselves on our server, so its name points to a stand-in address
+# here. The counter of the first rule (the ID server's port) also proves that the app connects by name.
 block_server() {
-  sudo iptables -I OUTPUT -d "$server" -j DROP
-  sudo iptables -I OUTPUT -d "$server" -p udp --dport 21116 -j DROP
+  echo "$server_ip $server" | sudo tee -a /etc/hosts >/dev/null
+  sudo iptables -I OUTPUT -d "$server_ip" -j DROP
+  sudo iptables -I OUTPUT -d "$server_ip" -p udp --dport 21116 -j DROP
 }
 server_attempts() { sudo iptables -nvxL OUTPUT | awk '/dpt:21116/ {print $1; exit}'; }
 
